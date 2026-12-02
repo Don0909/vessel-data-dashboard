@@ -1,0 +1,193 @@
+"""Simulate one trip: a reading every 30 seconds from leaving the dock to arriving.
+
+The boat moves along its route at a speed that follows the leg's target, slowed
+inside the harbours and limited by how fast it can accelerate. Fuel, engine RPM
+and motion (pitch and roll) are derived from speed and sea state, with noise.
+Planned anomalies change these readings on purpose so the alert rules have
+something real to find.
+"""
+
+import math
+import random
+from dataclasses import dataclass, field
+
+from .fleet import Vessel
+from .geo import Point, interpolate, leg_lengths_nm, offset_sideways
+from .routes import Route
+
+DT_S = 30
+HARBOUR_ZONE_NM = 0.4
+HARBOUR_SPEED_KN = 5.0
+DOCKING_ZONE_NM = 0.15
+DOCKING_SPEED_KN = 3.0
+MIN_MOVING_SPEED_KN = 1.0
+MAX_ACCEL_KN_PER_STEP = 2.0
+MAX_SIDEWAYS_NM = 0.06
+MAX_STEPS = 2000  # ~16 hours; a safety net, never reached by the real routes
+
+
+@dataclass(frozen=True)
+class SeaState:
+    name: str
+    roll_amp_deg: float
+    pitch_amp_deg: float
+
+
+SEA_STATES: dict[str, SeaState] = {
+    "calm": SeaState("calm", roll_amp_deg=3.0, pitch_amp_deg=1.5),
+    "moderate": SeaState("moderate", roll_amp_deg=7.0, pitch_amp_deg=3.0),
+    "rough": SeaState("rough", roll_amp_deg=12.0, pitch_amp_deg=5.0),
+}
+
+
+@dataclass(frozen=True)
+class Anomaly:
+    """A problem planted in a trip. `kind` is one of ANOMALY_KINDS."""
+
+    kind: str
+    start_step: int
+    steps: int
+    magnitude: float
+
+    def active(self, step: int) -> bool:
+        if self.kind == "hull_fouling":
+            return True  # affects the whole trip
+        return self.start_step <= step < self.start_step + self.steps
+
+
+ANOMALY_KINDS = ("overspeed", "fuel_spike", "heavy_roll", "hull_fouling")
+
+
+@dataclass
+class Samples:
+    t: list[int] = field(default_factory=list)  # seconds since departure
+    lat: list[float] = field(default_factory=list)
+    lon: list[float] = field(default_factory=list)
+    speed_kn: list[float] = field(default_factory=list)
+    fuel_lph: list[float] = field(default_factory=list)
+    rpm: list[float] = field(default_factory=list)
+    pitch_deg: list[float] = field(default_factory=list)
+    roll_deg: list[float] = field(default_factory=list)
+
+    def __len__(self) -> int:
+        return len(self.t)
+
+
+def estimated_steps(vessel: Vessel, route: Route) -> int:
+    """Rough trip length in steps, used to place anomalies before simulating."""
+    hours = sum(
+        length / (vessel.cruise_speed_kn * factor)
+        for length, factor in zip(leg_lengths_nm(route.waypoints), route.leg_speed)
+    )
+    return int(hours * 3600 / DT_S)
+
+
+def _active(anomalies: list[Anomaly], kind: str, step: int) -> Anomaly | None:
+    for anomaly in anomalies:
+        if anomaly.kind == kind and anomaly.active(step):
+            return anomaly
+    return None
+
+
+def _locate(cumulative: list[float], travelled: float) -> tuple[int, float]:
+    """Leg index and fraction along it for a distance travelled from the start."""
+    for i in range(len(cumulative) - 1):
+        if travelled <= cumulative[i + 1]:
+            length = cumulative[i + 1] - cumulative[i]
+            fraction = 0.0 if length == 0 else (travelled - cumulative[i]) / length
+            return i, fraction
+    return len(cumulative) - 2, 1.0
+
+
+def simulate_trip(
+    vessel: Vessel,
+    route: Route,
+    sea: SeaState,
+    anomalies: list[Anomaly],
+    rng: random.Random,
+) -> Samples:
+    legs = leg_lengths_nm(route.waypoints)
+    cumulative = [0.0]
+    for length in legs:
+        cumulative.append(cumulative[-1] + length)
+    total = cumulative[-1]
+
+    samples = Samples()
+    travelled = 0.0
+    speed = 0.0
+    sideways = 0.0
+    step = 0
+
+    while True:
+        leg, fraction = _locate(cumulative, travelled)
+        a, b = route.waypoints[leg], route.waypoints[leg + 1]
+        remaining = total - travelled
+        taper = min(1.0, travelled / 0.5, remaining / 0.5)
+        position: Point = offset_sideways(a, b, interpolate(a, b, fraction), sideways * taper)
+        _record(samples, step, position, speed, vessel, sea, anomalies, rng)
+
+        if remaining <= 1e-9 or step >= MAX_STEPS:
+            break
+
+        # Speed for the next interval.
+        target = vessel.cruise_speed_kn * route.leg_speed[leg]
+        if travelled < HARBOUR_ZONE_NM or remaining < HARBOUR_ZONE_NM:
+            target = min(target, HARBOUR_SPEED_KN)
+        if remaining < DOCKING_ZONE_NM:
+            target = min(target, DOCKING_SPEED_KN)
+        overspeed = _active(anomalies, "overspeed", step + 1)
+        if overspeed:
+            target = vessel.max_speed_kn + overspeed.magnitude
+        target += rng.gauss(0, 0.3)
+        change = max(-MAX_ACCEL_KN_PER_STEP, min(MAX_ACCEL_KN_PER_STEP, target - speed))
+        speed = max(MIN_MOVING_SPEED_KN, speed + change)
+
+        travelled = min(total, travelled + speed * DT_S / 3600)
+        sideways = max(-MAX_SIDEWAYS_NM, min(MAX_SIDEWAYS_NM, sideways + rng.gauss(0, 0.01)))
+        step += 1
+        if travelled >= total:
+            speed = 0.0  # tied up at the dock for the last reading
+
+    return samples
+
+
+def _record(
+    samples: Samples,
+    step: int,
+    position: Point,
+    speed: float,
+    vessel: Vessel,
+    sea: SeaState,
+    anomalies: list[Anomaly],
+    rng: random.Random,
+) -> None:
+    fuel = vessel.expected_fuel_lph(speed) * (1 + rng.gauss(0, 0.04))
+    fouling = _active(anomalies, "hull_fouling", step)
+    if fouling:
+        fuel *= fouling.magnitude
+    spike = _active(anomalies, "fuel_spike", step)
+    if spike:
+        fuel *= spike.magnitude
+
+    rpm = vessel.idle_rpm + (vessel.max_rpm - vessel.idle_rpm) * min(
+        1.0, speed / vessel.max_speed_kn
+    ) ** 0.8
+    rpm += rng.gauss(0, 15)
+
+    heavy_roll = _active(anomalies, "heavy_roll", step)
+    if heavy_roll:
+        # Big swells: every reading in the window is close to the peak.
+        roll = rng.choice((-1, 1)) * heavy_roll.magnitude * rng.uniform(0.85, 1.0)
+        pitch = 1.5 * sea.pitch_amp_deg * math.sin(rng.uniform(0, 2 * math.pi))
+    else:
+        roll = sea.roll_amp_deg * math.sin(rng.uniform(0, 2 * math.pi)) + rng.gauss(0, 1.0)
+        pitch = sea.pitch_amp_deg * math.sin(rng.uniform(0, 2 * math.pi)) + rng.gauss(0, 0.5)
+
+    samples.t.append(step * DT_S)
+    samples.lat.append(round(position[0], 5))
+    samples.lon.append(round(position[1], 5))
+    samples.speed_kn.append(round(speed, 1))
+    samples.fuel_lph.append(round(max(fuel, 0.0), 1))
+    samples.rpm.append(round(max(rpm, 0.0)))
+    samples.pitch_deg.append(round(pitch, 1))
+    samples.roll_deg.append(round(roll, 1))
