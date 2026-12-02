@@ -1,0 +1,21 @@
+# Vessel Data Dashboard
+
+Proyecto de portfolio para la candidatura a Hefring Marine (Product Engineer). Todos los datos son simulados y las embarcaciones son ficticias.
+
+## Estructura
+- generator/: Python 3.12 (solo biblioteca estándar; pytest para tests). Genera los JSON en web/public/data
+- web/: React + TypeScript + Vite + Tailwind v4 + TanStack Query + React Router + Leaflet + d3-scale/d3-shape
+- Demo pública: GitHub Pages, web estática que lee los JSON generados
+
+## Comandos
+- generator/: `.venv/bin/python -m pytest` y `.venv/bin/python -m vessel_data --seed 42 --out ../web/public/data`
+- web/: npm run format, npm run lint, npm run test, npm run build
+
+## Reglas
+- La web está en inglés; mis explicaciones, en español
+- Nunca datos personales reales, credenciales ni afirmaciones falsas; nada que imite a Hefring ni a otra empresa real
+- Colores solo con los tokens del tema (text-ink, bg-surface, etc.), nunca colores de Tailwind sueltos
+- Las alertas se calculan en Python (fuente de verdad); la web solo las muestra
+- Mismos datos con la misma semilla: regenerar no debe cambiar nada en git
+- Antes de dar algo por hecho: pytest, format, lint, test y build en verde
+- Un cambio por commit, con mensaje claro
