@@ -15,7 +15,12 @@ function renderPage(url = "/trips", tripList = trips) {
     "fetch",
     vi.fn((requested: string) => {
       const body = requested.endsWith("vessels.json") ? vessels : tripList;
-      return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      return Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
     }),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

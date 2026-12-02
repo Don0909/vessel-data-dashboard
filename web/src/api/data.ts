@@ -21,6 +21,11 @@ export async function fetchData<T>(path: string): Promise<T> {
   }
   if (response.status === 404) throw new DataError(404, "Not found.");
   if (!response.ok) throw new DataError(response.status, "The data could not be loaded.");
+  // Hosts that serve the app for unknown paths answer a missing file with the HTML page
+  // and a 200, so anything that is not JSON counts as missing.
+  if (!(response.headers.get("content-type") ?? "").includes("json")) {
+    throw new DataError(404, "Not found.");
+  }
   try {
     return (await response.json()) as T;
   } catch {

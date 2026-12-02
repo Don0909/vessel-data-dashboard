@@ -29,7 +29,10 @@ function serve(files: Record<string, unknown>) {
       const name = url.replace(/^.*\/data\//, "");
       return Promise.resolve(
         name in files
-          ? new Response(JSON.stringify(files[name]), { status: 200 })
+          ? new Response(JSON.stringify(files[name]), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            })
           : new Response("", { status: 404 }),
       );
     }),
