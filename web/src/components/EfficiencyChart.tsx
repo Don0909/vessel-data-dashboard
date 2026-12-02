@@ -39,6 +39,9 @@ export function EfficiencyChart({ rows, alertRatio }: EfficiencyChartProps) {
     .nice()
     .range([left, width - RIGHT]);
   const ticks = x.ticks(width < 480 ? 4 : 6);
+  const labelOnLeft = width - RIGHT - x(alertRatio) < 120;
+  // On narrow screens the dates of flagged trips would overlap; the link and tooltip still name them.
+  const showDates = width >= 480;
 
   return (
     <div ref={ref} className="relative">
@@ -80,8 +83,10 @@ export function EfficiencyChart({ rows, alertRatio }: EfficiencyChartProps) {
           strokeDasharray="4 3"
         />
         <text
-          x={x(alertRatio) + 6}
+          // Near the right edge the label sits on the left of the line, so it is never cut off.
+          x={x(alertRatio) + (labelOnLeft ? -6 : 6)}
           y={TOP - 10}
+          textAnchor={labelOnLeft ? "end" : "start"}
           className="fill-danger-fg text-[11px] font-semibold"
         >
           Alert above {percentVsUsual(alertRatio)}
@@ -131,7 +136,7 @@ export function EfficiencyChart({ rows, alertRatio }: EfficiencyChartProps) {
                         flagged ? "fill-danger-fg" : "fill-series-speed"
                       }`}
                     />
-                    {flagged && (
+                    {flagged && showDates && (
                       <text
                         x={cx}
                         y={cy - 11}
