@@ -1,0 +1,58 @@
+import { useQuery } from "@tanstack/react-query";
+import type { DatasetMeta, TripDetail, TripSummary, Vessel } from "../types/data";
+
+export class DataError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "DataError";
+    this.status = status;
+  }
+}
+
+/** Reads one of the generated JSON files that ship with the site. */
+export async function fetchData<T>(path: string): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${import.meta.env.BASE_URL}data/${path}`);
+  } catch {
+    throw new DataError(0, "Could not reach the server. Check your connection and try again.");
+  }
+  if (response.status === 404) throw new DataError(404, "Not found.");
+  if (!response.ok) throw new DataError(response.status, "The data could not be loaded.");
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new DataError(response.status, "The data file is damaged.");
+  }
+}
+
+export function describeError(error: unknown): string {
+  return error instanceof DataError ? error.message : "Something went wrong.";
+}
+
+const TRIP_ID = /^[a-z0-9-]{1,64}$/;
+
+export function useVessels() {
+  return useQuery({ queryKey: ["vessels"], queryFn: () => fetchData<Vessel[]>("vessels.json") });
+}
+
+export function useTrips() {
+  return useQuery({ queryKey: ["trips"], queryFn: () => fetchData<TripSummary[]>("trips.json") });
+}
+
+export function useMeta() {
+  return useQuery({ queryKey: ["meta"], queryFn: () => fetchData<DatasetMeta>("meta.json") });
+}
+
+export function useTrip(id: string) {
+  return useQuery({
+    queryKey: ["trip", id],
+    queryFn: () => {
+      // Only well-formed ids reach the network: anything else is simply not a trip.
+      if (!TRIP_ID.test(id)) throw new DataError(404, "Not found.");
+      return fetchData<TripDetail>(`trips/${id}.json`);
+    },
+  });
+}
