@@ -1,0 +1,26 @@
+[
+  {
+    "id": "kria",
+    "name": "Kría",
+    "type": "Passenger boat",
+    "homePort": "Reykjavík",
+    "cruiseSpeedKn": 18.0,
+    "maxSpeedKn": 22.0
+  },
+  {
+    "id": "hafdis",
+    "name": "Hafdís",
+    "type": "Whale watching boat",
+    "homePort": "Reykjavík",
+    "cruiseSpeedKn": 10.0,
+    "maxSpeedKn": 14.0
+  },
+  {
+    "id": "solveig",
+    "name": "Sólveig",
+    "type": "Fishing vessel",
+    "homePort": "Keflavík",
+    "cruiseSpeedKn": 9.0,
+    "maxSpeedKn": 11.0
+  }
+]
