@@ -1,7 +1,93 @@
 # Vessel Data Dashboard
 
-A small dashboard for simulated vessel trips around Faxaflói bay, Iceland: fleet overview, trip list and trip detail with the track on a map, speed, fuel and roll charts, and alerts for abnormal readings.
+![CI](https://github.com/Don0909/vessel-data-dashboard/actions/workflows/ci.yml/badge.svg)
 
-> **Demo project.** All vessels, trips and readings are simulated by a Python script. They are not affiliated with any real company or vessel.
+A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland. It answers three questions a fleet manager on shore might ask: how is the fleet doing, which trips need a look, and what exactly happened on a given trip.
 
-Work in progress.
+**Live demo:** https://don0909.github.io/vessel-data-dashboard/
+
+> **Demo project.** Every vessel, trip and reading is produced by the Python generator in this repository. The vessels are fictional and not affiliated with any real company or boat.
+
+## What it shows
+
+- **Fleet overview:** trips, distance, fuel and alerts for the month; a chart of fuel use per trip compared with what is normal for that boat; a table per vessel; the latest trips with alerts.
+- **Trip list:** filter by vessel or by trips with alerts, and sort by date, length or unusual fuel use. Filters live in the URL, so a filtered view survives a reload and can be shared.
+- **Trip detail:** the track on a map, with alert sections in red or orange; speed, fuel burn and roll charts on a shared time axis; an alert list that highlights each problem on the map and the charts. Pointing at a chart moves a marker on the map to where the boat was at that moment. Charts can also be read with the keyboard, and every reading is available as a table.
+
+## How the data is made
+
+`generator/` is plain Python 3.12 with no dependencies. For seed 42 it writes 36 trips for three vessels in November 2026:
+
+| Vessel  | Type                | Route                                 | Cruise / max speed |
+| ------- | ------------------- | ------------------------------------- | ------------------ |
+| Kría    | Passenger boat      | Reykjavík ⇄ Akranes                   | 18 / 22 kn         |
+| Hafdís  | Whale watching boat | Loop in Faxaflói, slow while watching | 10 / 14 kn         |
+| Sólveig | Fishing vessel      | Keflavík to the grounds off Garðskagi | 9 / 11 kn          |
+
+1. **Schedule.** Each day gets a sea state (calm, moderate or rough). Trips are placed on random days and times.
+2. **Simulation.** Every 30 seconds the boat moves along hand-drawn waypoints at a speed that follows the leg's target, slows down inside the harbours and is limited by how fast it can accelerate. The track drifts a little sideways so no two trips are identical.
+3. **Derived readings.** Fuel burn follows a reference curve (idle + k × speed³) with noise; engine RPM follows speed; roll and pitch depend on the sea state.
+4. **Planted problems.** Some trips get one problem on purpose: an overspeed stretch, a fuel spike, a few minutes of heavy roll, or a fouled hull that burns more fuel for the whole trip.
+5. **Alerts.** The rules below run on the readings only. They never see the planted problems.
+
+### Alert rules
+
+| Alert         | Fires when                                                                                                     | Critical when   |
+| ------------- | -------------------------------------------------------------------------------------------------------------- | --------------- |
+| Overspeed     | speed is over the vessel's maximum for at least 2 minutes                                                      | over max + 2 kn |
+| Heavy roll    | roll is over ±20° for at least 1 minute                                                                        | over 25°        |
+| Fuel spike    | 5-minute average fuel burn is over 1.5× the expected burn for that speed, for at least 2 minutes, while moving | over 1.8×       |
+| High fuel use | fuel per nautical mile for the whole trip is over 1.3× the vessel's median                                     | over 1.6×       |
+
+Short dips of up to a minute do not split one problem into two alerts. The key test checks that, for several seeds, **every planted problem raises exactly its alert and no trip raises any other**. The same seed always writes byte-identical files, and CI fails if the committed data does not match the generator.
+
+## Running it
+
+Requirements: Python 3.12 and Node.js 26 (pinned in `.nvmrc`).
+
+```bash
+git clone https://github.com/Don0909/vessel-data-dashboard.git
+cd vessel-data-dashboard
+
+# Generator (optional: the data is already committed)
+cd generator
+python3 -m unittest
+python3 -m vessel_data --seed 42      # writes web/public/data
+
+# Web app
+cd ../web
+npm ci
+npm run dev                            # http://localhost:5173
+```
+
+Other commands in `web/`: `npm run test`, `npm run lint`, `npm run format:check`, `npm run build`.
+
+## Tech stack
+
+| Area     | Tools                                                                   |
+| -------- | ----------------------------------------------------------------------- |
+| Data     | Python 3.12 standard library, `unittest`                                |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query     |
+| Map      | Leaflet with OpenStreetMap tiles                                        |
+| Charts   | Hand-built SVG with `d3-scale` and `d3-shape`                           |
+| Quality  | Vitest, Testing Library, ESLint, Prettier, GitHub Actions, GitHub Pages |
+
+## Design decisions
+
+- **Static JSON instead of an API.** The data never changes while the page is open, so the site is a set of files that any static host can serve. Each trip is its own file, so the overview loads only the summaries.
+- **Alerts are computed in Python, not in the browser.** The rules live in one place, are tested there, and the web app only shows their results. Each alert keeps its window, peak value and threshold, so the page can explain exactly why it fired.
+- **Fuel compared with each boat's normal.** A passenger boat at 18 kn burns more than twice as much per mile as a fishing boat, so absolute numbers hide the interesting trips. The overview chart and the "unusual fuel use" sort compare each trip with its own vessel's median.
+- **Hand-built charts.** A charting library would have been faster, but drawing the SVG directly gave full control over the shared time axis, the alert shading, the synchronised crosshair, keyboard access and a colour palette checked for colour blindness in both themes.
+- **Separate charts, one time axis.** Speed, fuel and roll have different units, so they get their own charts stacked on the same time axis instead of one chart with two y-axes.
+- **Phones.** The trip list turns into cards, charts redraw to the screen width, and on touch screens the map does not capture one-finger scrolling.
+
+## Known limitations and next steps
+
+- The data is simulated and the routes are hand-drawn; the fuel and motion models are simple.
+- Readings every 30 seconds are too coarse for real roll and pitch, which change within seconds.
+- The expected-fuel curve lives in the generator only; showing it on the fuel chart would make fuel spikes easier to read.
+- Next: a live mode that streams new readings, alert acknowledgement, and a mobile app version with React Native.
+
+## AI-assisted development
+
+I built this project with an AI assistant (Claude). I set the goals and the rules, reviewed the code, ran it, and kept what passed the tests and my own checks in the browser. Several decisions came from problems found while testing, for example the fouled-hull trips that first also triggered the fuel-spike rule, and alerts that were split in two by a short dip.
