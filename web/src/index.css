@@ -58,9 +58,9 @@
   --warn-bg: #3a2a08;
   --warn-fg: #ffd58a;
   --warn-line: #7a5a1a;
-  --series-speed: #6cc9f2;
-  --series-fuel: #f9b24a;
-  --series-roll: #b9a6ff;
+  --series-speed: #2a98cc;
+  --series-fuel: #cc7e1c;
+  --series-roll: #8a74e4;
   --grid: #1d4766;
   --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }

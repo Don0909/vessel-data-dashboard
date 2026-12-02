@@ -19,7 +19,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261130-solveig-1",
@@ -41,8 +41,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "fuel_spike"
+    "alerts": [
+      {
+        "type": "fuel_spike",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -65,8 +68,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "overspeed"
+    "alerts": [
+      {
+        "type": "overspeed",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -89,7 +95,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261125-hafdis-1",
@@ -111,7 +117,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261125-solveig-1",
@@ -133,7 +139,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261124-kria-2",
@@ -155,7 +161,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261124-kria-1",
@@ -177,7 +183,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261121-hafdis-1",
@@ -199,8 +205,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "fuel_spike"
+    "alerts": [
+      {
+        "type": "fuel_spike",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -223,8 +232,11 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": [
-      "fuel_spike"
+    "alerts": [
+      {
+        "type": "fuel_spike",
+        "severity": "warning"
+      }
     ]
   },
   {
@@ -247,7 +259,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261118-hafdis-1",
@@ -269,7 +281,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261118-kria-2",
@@ -291,8 +303,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "fuel_spike"
+    "alerts": [
+      {
+        "type": "fuel_spike",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -315,8 +330,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "overspeed"
+    "alerts": [
+      {
+        "type": "overspeed",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -339,8 +357,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "heavy_roll"
+    "alerts": [
+      {
+        "type": "heavy_roll",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -363,7 +384,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261115-hafdis-1",
@@ -385,8 +406,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "heavy_roll"
+    "alerts": [
+      {
+        "type": "heavy_roll",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -409,7 +433,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261115-kria-1",
@@ -431,7 +455,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261115-solveig-1",
@@ -453,7 +477,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261113-hafdis-1",
@@ -475,7 +499,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261113-solveig-1",
@@ -497,8 +521,11 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": [
-      "high_fuel_use"
+    "alerts": [
+      {
+        "type": "high_fuel_use",
+        "severity": "warning"
+      }
     ]
   },
   {
@@ -521,8 +548,11 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": [
-      "fuel_spike"
+    "alerts": [
+      {
+        "type": "fuel_spike",
+        "severity": "warning"
+      }
     ]
   },
   {
@@ -545,7 +575,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261109-hafdis-1",
@@ -567,8 +597,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "heavy_roll"
+    "alerts": [
+      {
+        "type": "heavy_roll",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -591,8 +624,11 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": [
-      "high_fuel_use"
+    "alerts": [
+      {
+        "type": "high_fuel_use",
+        "severity": "warning"
+      }
     ]
   },
   {
@@ -615,7 +651,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261108-solveig-1",
@@ -637,7 +673,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261106-hafdis-1",
@@ -659,7 +695,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261105-solveig-1",
@@ -681,8 +717,11 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": [
-      "heavy_roll"
+    "alerts": [
+      {
+        "type": "heavy_roll",
+        "severity": "warning"
+      }
     ]
   },
   {
@@ -705,7 +744,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261104-kria-2",
@@ -727,7 +766,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261104-kria-1",
@@ -749,7 +788,7 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   },
   {
     "id": "20261103-hafdis-1",
@@ -771,8 +810,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "overspeed"
+    "alerts": [
+      {
+        "type": "overspeed",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -795,8 +837,11 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": [
-      "overspeed"
+    "alerts": [
+      {
+        "type": "overspeed",
+        "severity": "critical"
+      }
     ]
   },
   {
@@ -819,6 +864,6 @@
       "warning": 0,
       "critical": 0
     },
-    "alertTypes": []
+    "alerts": []
   }
 ]

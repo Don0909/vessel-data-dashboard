@@ -90,7 +90,7 @@ def summary(result: TripResult) -> dict:
             "warning": severities.count("warning"),
             "critical": severities.count("critical"),
         },
-        "alertTypes": sorted({a.type for a in result.alerts}),
+        "alerts": [{"type": a.type, "severity": a.severity} for a in result.alerts],
     }
 
 

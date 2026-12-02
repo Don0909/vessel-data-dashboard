@@ -30,7 +30,7 @@ export interface TripSummary {
   fuelPerNm: number;
   seaState: SeaState;
   alertCount: Record<Severity, number>;
-  alertTypes: AlertType[];
+  alerts: { type: AlertType; severity: Severity }[];
 }
 
 export interface TripAlert {
