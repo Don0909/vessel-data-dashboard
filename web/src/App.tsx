@@ -1,9 +1,15 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
+import { LoadingMessage } from "./components/StatusMessage";
 import { FleetPage } from "./pages/FleetPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { TripDetailPage } from "./pages/TripDetailPage";
 import { TripsPage } from "./pages/TripsPage";
+
+// The trip page brings in Leaflet, so it loads only when a trip is opened.
+const TripDetailPage = lazy(() =>
+  import("./pages/TripDetailPage").then((m) => ({ default: m.TripDetailPage })),
+);
 
 export default function App() {
   return (
@@ -11,7 +17,14 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<FleetPage />} />
         <Route path="trips" element={<TripsPage />} />
-        <Route path="trips/:id" element={<TripDetailPage />} />
+        <Route
+          path="trips/:id"
+          element={
+            <Suspense fallback={<LoadingMessage text="Loading the trip…" />}>
+              <TripDetailPage />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
