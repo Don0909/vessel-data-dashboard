@@ -41,7 +41,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["fuel_spike"]
+    "alertTypes": [
+      "fuel_spike"
+    ]
   },
   {
     "id": "20261126-kria-2",
@@ -63,7 +65,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["overspeed"]
+    "alertTypes": [
+      "overspeed"
+    ]
   },
   {
     "id": "20261126-kria-1",
@@ -195,7 +199,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["fuel_spike"]
+    "alertTypes": [
+      "fuel_spike"
+    ]
   },
   {
     "id": "20261121-solveig-1",
@@ -217,7 +223,9 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": ["fuel_spike"]
+    "alertTypes": [
+      "fuel_spike"
+    ]
   },
   {
     "id": "20261120-hafdis-1",
@@ -283,7 +291,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["fuel_spike"]
+    "alertTypes": [
+      "fuel_spike"
+    ]
   },
   {
     "id": "20261118-kria-1",
@@ -305,7 +315,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["overspeed"]
+    "alertTypes": [
+      "overspeed"
+    ]
   },
   {
     "id": "20261118-solveig-1",
@@ -327,7 +339,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["heavy_roll"]
+    "alertTypes": [
+      "heavy_roll"
+    ]
   },
   {
     "id": "20261116-solveig-1",
@@ -371,7 +385,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["heavy_roll"]
+    "alertTypes": [
+      "heavy_roll"
+    ]
   },
   {
     "id": "20261115-kria-2",
@@ -481,7 +497,9 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": ["high_fuel_use"]
+    "alertTypes": [
+      "high_fuel_use"
+    ]
   },
   {
     "id": "20261112-hafdis-1",
@@ -503,7 +521,9 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": ["fuel_spike"]
+    "alertTypes": [
+      "fuel_spike"
+    ]
   },
   {
     "id": "20261110-hafdis-1",
@@ -547,7 +567,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["heavy_roll"]
+    "alertTypes": [
+      "heavy_roll"
+    ]
   },
   {
     "id": "20261109-solveig-1",
@@ -569,7 +591,9 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": ["high_fuel_use"]
+    "alertTypes": [
+      "high_fuel_use"
+    ]
   },
   {
     "id": "20261108-hafdis-1",
@@ -657,7 +681,9 @@
       "warning": 1,
       "critical": 0
     },
-    "alertTypes": ["heavy_roll"]
+    "alertTypes": [
+      "heavy_roll"
+    ]
   },
   {
     "id": "20261104-hafdis-1",
@@ -745,7 +771,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["overspeed"]
+    "alertTypes": [
+      "overspeed"
+    ]
   },
   {
     "id": "20261102-kria-2",
@@ -767,7 +795,9 @@
       "warning": 0,
       "critical": 1
     },
-    "alertTypes": ["overspeed"]
+    "alertTypes": [
+      "overspeed"
+    ]
   },
   {
     "id": "20261102-kria-1",
