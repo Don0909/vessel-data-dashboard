@@ -1,18 +1,25 @@
-# Vessel Data Dashboard
+# Logn: a fleet console demo
 
 ![CI](https://github.com/Don0909/vessel-data-dashboard/actions/workflows/ci.yml/badge.svg)
 
-A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland. It answers three questions a fleet manager on shore might ask: how is the fleet doing, which trips need a look, and what exactly happened on a given trip.
+A month of simulated boat trips around Faxaflói bay, Iceland, turned into the two screens a small fleet needs: a **console** for the manager on shore and a **helm view** for the skipper on board. Python simulates the trips and decides every alert; a React app shows them on a 3D map, replays any trip and points at what needs attention.
 
 **Live demo:** https://don0909.github.io/vessel-data-dashboard/
 
-> **Demo project.** Every vessel, trip and reading is produced by the Python generator in this repository. The vessels are fictional and not affiliated with any real company or boat.
+> **Demo project.** Logn is not a real product. Every vessel, trip and reading is produced by the Python generator in this repository; the vessels are fictional and not affiliated with any real company or boat.
+
+| Fleet overview | Trip replay |
+| --- | --- |
+| ![Fleet overview: monthly figures, a 3D map with every trip and the hard hits, the vessel table and a maintenance warning](docs/screenshots/fleet.jpg) | ![Trip replay: 3D track coloured by impact level, the boat as an arrow, the active alert on the map, playback bar and charts](docs/screenshots/replay.jpg) |
+| **Helm view** | **Alerts** |
+| ![Helm view: speed over ground with the safe-speed band, last impact, heading and one message](docs/screenshots/helm.jpg) | ![Alerts list with filters in the URL](docs/screenshots/alerts.jpg) |
 
 ## What it shows
 
-- **Fleet overview:** trips, distance, fuel and alerts for the month; a chart of fuel use per trip compared with what is normal for that boat; a table per vessel; the latest trips with alerts.
-- **Trip list:** filter by vessel or by trips with alerts, and sort by date, length or unusual fuel use. Filters live in the URL, so a filtered view survives a reload and can be shared.
-- **Trip detail:** the track on a map, with alert sections in red or orange; speed, fuel burn and roll charts on a shared time axis; an alert list that highlights each problem on the map and the charts. Pointing at a chart moves a marker on the map to where the boat was at that moment. Charts can also be read with the keyboard, and every reading is available as a table.
+- **Fleet overview:** the month in four figures; a 3D map with every trip and every hit of 3 g or more (select one to replay that moment); a vessel table with status, hard hits and a fuel-efficiency trend; a maintenance card when a vessel slowly burns more fuel than it used to; fuel use per trip against each boat's normal.
+- **Trip replay:** the track in 3D, coloured by impact level, with the boat as an arrow that turns with its heading. Play, pause and scrub at 1, 4 or 16 minutes of the trip per second; the alert in progress shows on the map; speed (with limit and safe speed), fuel, impacts and roll share one time axis. Selecting an alert jumps to it, and a link can open a trip at a given second (`?t=`) or alert (`?alert=`).
+- **Helm view:** a full-screen display for the skipper, readable from a couple of metres: speed over ground against the safe-speed band, the last hit against the limit, heading and a mini map, and **one message at a time**. A day mode for bright light.
+- **Alerts and trips:** every alert or trip of the month, filtered by vessel, type or severity, with the filters in the URL so a view survives a reload and can be shared.
 
 ## How the data is made
 
@@ -88,25 +95,31 @@ If you change the generator on purpose, update the hashes with `python3 -m vesse
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query     |
 | Map      | MapLibre GL in 3D: OpenFreeMap vector tiles (OpenStreetMap data) and open Terrarium elevation tiles, no API key; a flat SVG drawing when WebGL is missing |
 | Charts   | Hand-built SVG with `d3-scale` and `d3-shape`                           |
+| Design   | Screens drafted in Google Stitch; colours from Wada Sanzo's *A Dictionary of Color Combinations* |
 | Quality  | Vitest, Testing Library, ESLint, Prettier, GitHub Actions, GitHub Pages |
 
 ## Design decisions
 
-- **Static JSON instead of an API.** The data never changes while the page is open, so the site is a set of files that any static host can serve. Each trip is its own file, so the overview loads only the summaries.
+- **Two users, two screens.** A fleet manager compares boats and trips at a desk; a skipper glances at one screen between waves. The console shows everything and lets you dig in; the helm view shows one number per panel and one message, chosen by priority (alert in progress, critical first; else speed advice; else "within limits").
+- **One problem, one alert.** A trip that ran too fast obviously used more fuel, so the whole-trip fuel rule does not repeat it. A test checks, for several seeds, that every planted problem raises exactly its own alert and nothing else.
+- **Alerts say what to do.** An impact alert gives the speed the boat was doing and the safe speed for those seas; the maintenance alert says what to check.
 - **Alerts are computed in Python, not in the browser.** The rules live in one place, are tested there, and the web app only shows their results. Each alert keeps its window, peak value and threshold, so the page can explain exactly why it fired.
-- **Fuel compared with each boat's normal.** A passenger boat at 18 kn burns more than twice as much per mile as a fishing boat, so absolute numbers hide the interesting trips. The overview chart and the "unusual fuel use" sort compare each trip with its own vessel's median.
-- **Hand-built charts.** A charting library would have been faster, but drawing the SVG directly gave full control over the shared time axis, the alert shading, the synchronised crosshair, keyboard access and a colour palette checked for colour blindness.
-- **Colours from Wada Sanzo.** The palette comes from *A Dictionary of Color Combinations*: combination 139 (Deep Indigo, Salvia Blue, Neutral Gray) for the console, plus colours from combinations 155, 211 and 232 that share its Deep Indigo for the data series and alert levels. A script checks that every text colour reaches 4.5:1 on every surface and that the series stay apart for the common kinds of colour blindness; where a Wada colour fell short (Jasper Red as text on the lightest panel), a slightly lighter tint is used and the original stays for marks. One dark theme: a console is read in a wheelhouse or an office at any hour.
-- **Separate charts, one time axis.** Speed, fuel and roll have different units, so they get their own charts stacked on the same time axis instead of one chart with two y-axes.
-- **Phones.** The trip list turns into cards, charts redraw to the screen width, and on touch screens the map does not capture one-finger scrolling.
+- **Impacts as the peak of each reading.** Real motion sensors sample many times a second and report peaks; storing the hardest hit of each 30-second window keeps the data small without hiding the hits.
+- **A trend, not a threshold, for maintenance.** Hull fouling never makes one trip look wrong. A straight line over the last 10 days, checked against the vessel's own first week, catches it days before it gets expensive, and stays quiet for one bad trip.
+- **3D map without an account.** MapLibre GL with OpenFreeMap vector tiles and open elevation tiles: no API key to leak or pay for. The base style is repainted with the theme's colours, the relief is shaded only on land (the elevation tiles include the sea floor, which turned the sea patchy grey), the map loads only on the pages that use it, and without WebGL the track is drawn flat.
+- **Static JSON, generated at deploy.** The data never changes while the page is open, so the site is a set of files any static host can serve. Hundreds of trip files would bloat the git history, so git keeps only their hashes and the deploy regenerates them and checks every hash.
+- **Hand-built charts.** Drawing the SVG directly gave full control over the shared time axis, alert shading, the synchronised crosshair, bars for impacts, keyboard access and colours.
+- **Colours from Wada Sanzo.** The palette comes from *A Dictionary of Color Combinations*: combination 139 (Deep Indigo, Salvia Blue, Neutral Gray) for the console, plus colours from combinations 155, 211 and 232 that share its Deep Indigo for the data series and alert levels. A script checks that every text colour reaches 4.5:1 on every surface and that the series stay apart for the common kinds of colour blindness; where a Wada colour fell short, a slightly lighter or darker tint is used and the original stays for marks. The helm's day mode turns the same family around.
+- **Phones.** Lists turn into cards, charts redraw to the screen width, and maps never capture page scrolling: two fingers (or Ctrl and the wheel) move them.
 
 ## Known limitations and next steps
 
-- The data is simulated and the routes are hand-drawn; the fuel and motion models are simple.
+- The data is simulated and the routes are hand-drawn; the fuel, motion and impact models are simple, and slamming and wear are planted on purpose.
+- The helm view replays a past trip; it is not connected to a boat.
 - Readings every 30 seconds are too coarse for real roll and pitch, which change within seconds.
-- The expected-fuel curve lives in the generator only; showing it on the fuel chart would make fuel spikes easier to read.
-- Next: a live mode that streams new readings, alert acknowledgement, and a mobile app version with React Native.
+- The 3D map needs WebGL and a few hundred kilobytes; on old phones it is slower.
+- Next: a live mode that streams new readings, alert acknowledgement, and the console as a React Native app.
 
 ## AI-assisted development
 
-I built this project with an AI assistant (Claude). I set the goals and the rules, reviewed the code, ran it, and kept what passed the tests and my own checks in the browser. Several decisions came from problems found while testing, for example the fouled-hull trips that first also triggered the fuel-spike rule, and alerts that were split in two by a short dip.
+I built this project with an AI assistant (Claude). I set the goals and the rules, designed the screens (first drafts in Google Stitch), reviewed the code, ran it, and kept what passed the tests and my own checks in the browser. Several decisions came from problems found while testing: fouled-hull trips that also triggered the fuel-spike rule, heavy roll that dipped under the limit and split one alert in two, a maintenance test that showed one bad trip could fake a trend, and a sea that looked patchy grey until the relief shading was moved under the water.
