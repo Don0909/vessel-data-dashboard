@@ -8,6 +8,8 @@ A month of simulated boat trips around Faxaflói bay, Iceland, turned into the t
 
 > **Demo project.** Logn is not a real product. Every vessel, trip and reading is produced by the Python generator in this repository; the vessels are fictional and not affiliated with any real company or boat.
 
+![A 20-second tour: the fleet map, a hard hit opened as a replay where the boat crosses the impact stretch, then the helm view at night and in daylight](docs/demo.gif)
+
 | Fleet overview | Trip replay |
 | --- | --- |
 | ![Fleet overview: monthly figures, a 3D map with every trip and the hard hits, the vessel table and a maintenance warning](docs/screenshots/fleet.jpg) | ![Trip replay: 3D track coloured by impact level, the boat as an arrow, the active alert on the map, playback bar and charts](docs/screenshots/replay.jpg) |
