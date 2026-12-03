@@ -52,6 +52,17 @@ const NAV_ITEMS: NavItem[] = [
       </svg>
     ),
   },
+  {
+    to: "/helm",
+    label: "Helm",
+    icon: (
+      <svg aria-hidden="true" viewBox="0 0 16 16" className={iconClass}>
+        <circle cx="8" cy="8" r="5.5" />
+        <circle cx="8" cy="8" r="1.5" />
+        <path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15" />
+      </svg>
+    ),
+  },
 ];
 
 function navClass({ isActive }: { isActive: boolean }) {

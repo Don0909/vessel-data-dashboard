@@ -45,6 +45,43 @@
   --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
+/*
+ * Helm in daylight: the same Wada family turned around. Neutral Gray tints for the
+ * background, Deep Indigo for text, Carmine (combination 232) for critical.
+ * Every text colour reaches 4.5:1 on every surface.
+ */
+.helm-day {
+  color-scheme: light;
+  --canvas: #eef0ef;
+  --surface: #ffffff;
+  --surface-2: #dfe3e4;
+  --ink: #051230;
+  --fg: #1c2d55;
+  --muted: #4a5a78;
+  --line: #c5ccd3;
+  --field-line: #6a7890;
+  --link: #3d5a85;
+  --ring: #051230;
+  --accent: #3d5a85;
+  --accent-hover: #2c456b;
+  --accent-fg: #ffffff;
+  --danger-bg: #fbe7ea;
+  --danger-fg: #b0102f;
+  --danger-line: #e7a5b0;
+  --critical: #cc1236; /* Carmine */
+  --ok-bg: #e3f3f1;
+  --ok-fg: #00675f;
+  --ok-line: #9fd4cc;
+  --warn-bg: #fbf0e4;
+  --warn-fg: #8a4f1c;
+  --warn-line: #e3c39e;
+  --series-speed: #3d5a85;
+  --series-fuel: #00675f;
+  --series-roll: #4a5a78;
+  --series-impact: #a8501c;
+  --grid: #dfe3e4;
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);

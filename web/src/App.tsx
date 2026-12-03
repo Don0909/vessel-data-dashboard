@@ -8,6 +8,8 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { TripsPage } from "./pages/TripsPage";
 
 // The trip page brings in the map library, so it loads only when a trip is opened.
+const HelmPage = lazy(() => import("./pages/HelmPage").then((m) => ({ default: m.HelmPage })));
+const HelmIndex = lazy(() => import("./pages/HelmPage").then((m) => ({ default: m.HelmIndex })));
 const TripDetailPage = lazy(() =>
   import("./pages/TripDetailPage").then((m) => ({ default: m.TripDetailPage })),
 );
@@ -15,6 +17,23 @@ const TripDetailPage = lazy(() =>
 export default function App() {
   return (
     <Routes>
+      {/* The helm view fills the screen: no console sidebar. */}
+      <Route
+        path="helm"
+        element={
+          <Suspense fallback={<LoadingMessage text="Loading the helm view…" />}>
+            <HelmIndex />
+          </Suspense>
+        }
+      />
+      <Route
+        path="helm/:id"
+        element={
+          <Suspense fallback={<LoadingMessage text="Loading the helm view…" />}>
+            <HelmPage />
+          </Suspense>
+        }
+      />
       <Route element={<Layout />}>
         <Route index element={<FleetPage />} />
         <Route path="trips" element={<TripsPage />} />

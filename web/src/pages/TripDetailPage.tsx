@@ -159,10 +159,18 @@ function TripView({
         <h1 className="mt-2 text-3xl font-bold">
           {vesselName}: {trip.routeName}
         </h1>
-        <p className="mt-1 text-muted">
-          {formatTime(trip.departure)} to {formatTime(trip.arrival)} · {seaLabel[trip.seaState]} ·
-          safe speed {formatNumber(trip.safeSpeedKn, 1)} kn
-        </p>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted">
+            {formatTime(trip.departure)} to {formatTime(trip.arrival)} · {seaLabel[trip.seaState]} ·
+            safe speed {formatNumber(trip.safeSpeedKn, 1)} kn
+          </p>
+          <Link
+            to={`/helm/${trip.id}`}
+            className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-link hover:bg-surface-2"
+          >
+            Open the helm view
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
