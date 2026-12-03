@@ -17,6 +17,8 @@ export interface Highlight {
 export interface Threshold {
   value: number;
   label: string;
+  /** "limit" (default) is a line not to cross; "guide" is advice, drawn quieter. */
+  tone?: "limit" | "guide";
 }
 
 interface TimeSeriesChartProps {
@@ -29,6 +31,15 @@ interface TimeSeriesChartProps {
   intervalS: number;
   /** Tailwind classes for the line colour, e.g. "stroke-series-speed". */
   strokeClass: string;
+  /** "bars" draws one bar per reading, for peaks like impacts. */
+  variant?: "line" | "bars";
+  /** Bar colour, and the colour of bars at or over `barLimit`. */
+  barClass?: string;
+  barOverClass?: string;
+  barLimit?: number;
+  height?: number;
+  /** Read the value out to screen readers when it changes (off while a replay runs). */
+  announce?: boolean;
   /** Fixed y range; otherwise it fits the data and the thresholds. */
   domain?: [number, number];
   thresholds?: Threshold[];
@@ -37,7 +48,6 @@ interface TimeSeriesChartProps {
   onHover: (index: number | null) => void;
 }
 
-const HEIGHT = 168;
 const TOP = 12;
 const BOTTOM = 26;
 const LEFT = 44;
@@ -52,6 +62,12 @@ export function TimeSeriesChart({
   values,
   intervalS,
   strokeClass,
+  variant = "line",
+  barClass = "fill-series-speed",
+  barOverClass = barClass,
+  barLimit = Infinity,
+  height: HEIGHT = 168,
+  announce = true,
   domain,
   thresholds = [],
   highlights = [],
@@ -112,7 +128,10 @@ export function TimeSeriesChart({
         <span className="font-semibold text-ink">
           {title} <span className="font-normal text-muted">({unit})</span>
         </span>
-        <span aria-live="polite" className="min-h-5 text-sm tabular-nums text-fg">
+        <span
+          aria-live={announce ? "polite" : "off"}
+          className="min-h-5 text-sm tabular-nums text-fg"
+        >
           {hovered !== null
             ? `${formatClock(departure, t[hovered])} · ${formatNumber(values[hovered], decimals)} ${unit}`
             : ""}
@@ -174,36 +193,58 @@ export function TimeSeriesChart({
             </text>
           ))}
 
-          {thresholds.map((th) => (
-            <g key={th.label}>
-              <line
-                x1={LEFT}
-                x2={width - RIGHT}
-                y1={y(th.value)}
-                y2={y(th.value)}
-                className="stroke-danger-fg"
-                strokeWidth={1}
-                strokeDasharray="4 3"
-              />
-              <text
-                x={width - RIGHT}
-                y={y(th.value) - 4}
-                textAnchor="end"
-                className="fill-danger-fg text-[11px] font-semibold"
-              >
-                {th.label}
-              </text>
-            </g>
-          ))}
+          {thresholds.map((th) => {
+            const guide = th.tone === "guide";
+            return (
+              <g key={th.label || th.value}>
+                <line
+                  x1={LEFT}
+                  x2={width - RIGHT}
+                  y1={y(th.value)}
+                  y2={y(th.value)}
+                  className={guide ? "stroke-muted" : "stroke-danger-fg"}
+                  strokeWidth={1}
+                  strokeDasharray={guide ? "2 4" : "4 3"}
+                />
+                <text
+                  x={guide ? LEFT + 6 : width - RIGHT}
+                  y={y(th.value) - 4}
+                  textAnchor={guide ? "start" : "end"}
+                  className={`text-[11px] font-semibold ${guide ? "fill-muted" : "fill-danger-fg"}`}
+                >
+                  {th.label}
+                </text>
+              </g>
+            );
+          })}
 
-          <path
-            d={path ?? ""}
-            fill="none"
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            className={strokeClass}
-          />
+          {variant === "bars" ? (
+            <g>
+              {values.map((v, i) => {
+                const barWidth = Math.max(1, (x(intervalS) - x(0)) * 0.7);
+                const top = y(Math.max(v, 0));
+                return (
+                  <rect
+                    key={i}
+                    x={x(t[i]) - barWidth / 2}
+                    y={top}
+                    width={barWidth}
+                    height={Math.max(0, y(0) - top)}
+                    className={v >= barLimit ? barOverClass : barClass}
+                  />
+                );
+              })}
+            </g>
+          ) : (
+            <path
+              d={path ?? ""}
+              fill="none"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              className={strokeClass}
+            />
+          )}
 
           {hovered !== null && (
             <g>

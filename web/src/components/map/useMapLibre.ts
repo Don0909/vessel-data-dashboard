@@ -33,7 +33,9 @@ export function useMapLibre(container: RefObject<HTMLDivElement | null>, options
       container: container.current,
       style: BASE_STYLE,
       bounds,
-      fitBoundsOptions: { padding, pitch, bearing },
+      fitBoundsOptions: { padding },
+      pitch,
+      bearing,
       maxPitch: 70,
       attributionControl: { compact: true },
       // On phones one finger scrolls the page; two fingers move the map.
@@ -46,6 +48,9 @@ export function useMapLibre(container: RefObject<HTMLDivElement | null>, options
         ?.classList.remove("maplibregl-compact-show");
       applyTheme(instance);
       addTerrain(instance, exaggeration);
+      // Frame the bounds from above, then tilt the camera: fitting does not keep a tilt.
+      const camera = instance.cameraForBounds(bounds, { padding, bearing });
+      if (camera) instance.jumpTo({ ...camera, pitch, bearing });
       setMap(instance);
     });
     return () => {

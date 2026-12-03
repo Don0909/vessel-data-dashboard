@@ -9,17 +9,11 @@ interface FlatTrackProps {
   alerts: TripAlert[];
   intervalS: number;
   selectedAlertId: string | null;
-  hoverIndex: number | null;
+  index: number | null;
 }
 
 /** The track as a plain drawing, for browsers without WebGL. North is up. */
-export function FlatTrack({
-  samples,
-  alerts,
-  intervalS,
-  selectedAlertId,
-  hoverIndex,
-}: FlatTrackProps) {
+export function FlatTrack({ samples, alerts, intervalS, selectedAlertId, index }: FlatTrackProps) {
   const coords = trackCoords(samples);
   const project = projectFlat(coords, WIDTH, HEIGHT, 24);
   const path = (points: [number, number][]) =>
@@ -31,8 +25,7 @@ export function FlatTrack({
             .join(",")}`,
       )
       .join("");
-  const boat =
-    hoverIndex !== null && hoverIndex < coords.length ? project(coords[hoverIndex]) : null;
+  const boat = index !== null && index < coords.length ? project(coords[index]) : null;
   const [startX, startY] = project(coords[0]);
   const [endX, endY] = project(coords[coords.length - 1]);
 

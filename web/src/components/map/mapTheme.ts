@@ -60,16 +60,11 @@ export function addTerrain(map: MapLibreMap, exaggeration: number) {
         "hillshade-exaggeration": 0.6,
       },
     },
-    firstLayerAbove(map, "water"),
+    // Under the water: the elevation tiles include the sea floor, and shading it
+    // would grey out the sea in patches. Only land is shaded.
+    "water",
   );
   map.setTerrain({ source: "terrain", exaggeration });
-}
-
-/** The id of the layer after `id`, so a new layer can go just above it. */
-function firstLayerAbove(map: MapLibreMap, id: string): string | undefined {
-  const layers = map.getStyle().layers ?? [];
-  const index = layers.findIndex((l) => l.id === id);
-  return index >= 0 ? layers[index + 1]?.id : undefined;
 }
 
 export function supportsWebGL(): boolean {

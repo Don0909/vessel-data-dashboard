@@ -74,3 +74,52 @@ export function projectFlat(coords: LonLat[], width: number, height: number, pad
     offsetY + (north - point[1]) * scale,
   ];
 }
+
+/** How far along the track each point is, from 0 at the start to 1 at the end. */
+export function progressAlong(coords: LonLat[]): number[] {
+  const toRad = Math.PI / 180;
+  const lengths = [0];
+  for (let i = 1; i < coords.length; i++) {
+    const [lon1, lat1] = coords[i - 1];
+    const [lon2, lat2] = coords[i];
+    const dx = (lon2 - lon1) * Math.cos(((lat1 + lat2) / 2) * toRad);
+    const dy = lat2 - lat1;
+    lengths.push(lengths[i - 1] + Math.hypot(dx, dy));
+  }
+  const total = lengths[lengths.length - 1];
+  return lengths.map((l) => (total > 0 ? l / total : 0));
+}
+
+export type ImpactLevel = "low" | "raised" | "over";
+
+/** Below 2 g is normal running, 2 g up to the limit is a warning sign, the limit and above is a hit. */
+export function impactLevel(g: number, limit: number): ImpactLevel {
+  if (g >= limit) return "over";
+  if (g >= limit - 1) return "raised";
+  return "low";
+}
+
+/**
+ * Colour stops for a line coloured by impact level along the track: pairs of
+ * [progress, level], one per change of level, in strictly increasing order.
+ */
+export function impactStops(
+  progress: number[],
+  impacts: number[],
+  limit: number,
+): [number, ImpactLevel][] {
+  const stops: [number, ImpactLevel][] = [];
+  let previous: ImpactLevel | null = null;
+  for (let i = 0; i < progress.length; i++) {
+    const level = impactLevel(impacts[i], limit);
+    if (level === previous) continue;
+    const at = progress[i];
+    if (stops.length > 0 && at <= stops[stops.length - 1][0]) {
+      stops[stops.length - 1] = [stops[stops.length - 1][0], level];
+    } else {
+      stops.push([at, level]);
+    }
+    previous = level;
+  }
+  return stops;
+}

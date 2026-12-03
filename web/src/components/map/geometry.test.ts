@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { makeDetail } from "../../test/fixtures";
-import { alertSegments, boundsOf, projectFlat, trackCoords } from "./geometry";
+import {
+  alertSegments,
+  boundsOf,
+  impactLevel,
+  impactStops,
+  progressAlong,
+  projectFlat,
+  trackCoords,
+} from "./geometry";
 
 describe("map geometry", () => {
   const { samples, alerts } = makeDetail();
@@ -44,5 +52,33 @@ describe("map geometry", () => {
       expect(y).toBeGreaterThanOrEqual(0);
       expect(y).toBeLessThanOrEqual(100);
     }
+  });
+
+  it("measures progress along the track from 0 to 1", () => {
+    const progress = progressAlong(trackCoords(samples));
+    expect(progress[0]).toBe(0);
+    expect(progress[5]).toBe(1);
+    expect(progress[1]).toBeCloseTo(0.2); // evenly spaced fixture
+  });
+
+  it("sorts impacts into three levels around the limit", () => {
+    expect([1.9, 2.0, 2.99, 3.0, 4.2].map((g) => impactLevel(g, 3))).toEqual([
+      "low",
+      "raised",
+      "raised",
+      "over",
+      "over",
+    ]);
+  });
+
+  it("adds a colour stop only where the impact level changes", () => {
+    const progress = [0, 0.25, 0.5, 0.5, 0.75, 1];
+    const impacts = [0.4, 0.5, 2.4, 3.6, 0.6, 0.5];
+    // The two readings at 0.5 (boat not moving) keep the later level, so stops stay increasing.
+    expect(impactStops(progress, impacts, 3)).toEqual([
+      [0, "low"],
+      [0.5, "over"],
+      [0.75, "low"],
+    ]);
   });
 });

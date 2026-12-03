@@ -10,13 +10,11 @@ import { TripDetailPage } from "./TripDetailPage";
 vi.mock("../components/TripMap", () => ({
   TripMap: ({
     selectedAlertId,
-    hoverIndex,
+    index,
   }: {
     selectedAlertId: string | null;
-    hoverIndex: number | null;
-  }) => (
-    <div data-testid="map" data-selected={selectedAlertId ?? ""} data-hover={hoverIndex ?? ""} />
-  ),
+    index: number | null;
+  }) => <div data-testid="map" data-selected={selectedAlertId ?? ""} data-index={index ?? ""} />,
 }));
 
 const meta = {
@@ -70,7 +68,7 @@ describe("TripDetailPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Kría: Reykjavík to Akranes" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Mon 2 Nov · 08:05 to 08:44 · Calm sea")).toBeInTheDocument();
+    expect(screen.getByText("08:05 to 08:44 · Calm sea · safe speed 21.5 kn")).toBeInTheDocument();
 
     const alerts = screen.getByRole("region", { name: "Alerts" });
     expect(within(alerts).getByText("Overspeed")).toBeInTheDocument();
@@ -79,17 +77,24 @@ describe("TripDetailPage", () => {
     expect(screen.getByRole("img", { name: /^Speed: from 0.0 to 24.0 kn/ })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /^Fuel burn/ })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /^Roll/ })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /^Impacts: from 0.0 to 1.2 g/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /^Vertical impacts: from 0.0 to 1.2 g/ }),
+    ).toBeInTheDocument();
   });
 
-  it("selects an alert to show it on the map", async () => {
+  it("selects an alert, shows it on the map and jumps the replay to it", async () => {
     const user = userEvent.setup();
     renderAt("/trips/20261102-kria-1");
     const button = await screen.findByRole("button", { name: /Overspeed/ });
+    const slider = screen.getByRole("slider", { name: "Trip time" });
+    expect(slider).toHaveValue("0");
 
     await user.click(button);
     expect(button).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("map")).toHaveAttribute("data-selected", "20261102-kria-1-1");
+    // The overspeed starts 60 s in: the third reading.
+    expect(slider).toHaveValue("2");
+    expect(screen.getByTestId("map")).toHaveAttribute("data-index", "2");
 
     await user.click(button);
     expect(screen.getByTestId("map")).toHaveAttribute("data-selected", "");
@@ -102,10 +107,23 @@ describe("TripDetailPage", () => {
 
     speed.focus();
     await user.keyboard("{End}");
-    expect(screen.getByTestId("map")).toHaveAttribute("data-hover", "5");
+    expect(screen.getByTestId("map")).toHaveAttribute("data-index", "5");
     await user.keyboard("{ArrowLeft}{ArrowLeft}");
-    expect(screen.getByTestId("map")).toHaveAttribute("data-hover", "3");
+    expect(screen.getByTestId("map")).toHaveAttribute("data-index", "3");
     expect(screen.getAllByText("08:06 · 24.0 kn")[0]).toBeInTheDocument();
+  });
+
+  it("opens the replay at the second a link asks for", async () => {
+    renderAt("/trips/20261102-kria-1?t=90");
+    const slider = await screen.findByRole("slider", { name: "Trip time" });
+    expect(slider).toHaveValue("3");
+    expect(slider).toHaveAttribute("aria-valuetext", "08:06");
+    expect(screen.getByRole("button", { name: "Play the trip" })).toBeInTheDocument();
+  });
+
+  it("shows the alert the replay is in on top of the map", async () => {
+    renderAt("/trips/20261102-kria-1?alert=20261102-kria-1-1");
+    expect(await screen.findByText("Critical · Overspeed")).toBeInTheDocument();
   });
 
   it("shows a 404 for an unknown or malformed trip", async () => {
