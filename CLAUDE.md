@@ -5,7 +5,7 @@ Proyecto de portfolio para la candidatura a Hefring Marine (Product Engineer). T
 ## Estructura
 
 - generator/: Python 3.12, solo biblioteca estándar (tests con unittest, sin dependencias). Genera los JSON en web/public/data
-- web/: React + TypeScript + Vite + Tailwind v4 + TanStack Query + React Router + Leaflet + d3-scale/d3-shape
+- web/: React + TypeScript + Vite + Tailwind v4 + TanStack Query + React Router + MapLibre GL + d3-scale/d3-shape
 - Demo pública: GitHub Pages, web estática que lee los JSON generados
 
 ## Comandos

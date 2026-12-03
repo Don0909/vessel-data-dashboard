@@ -86,7 +86,7 @@ If you change the generator on purpose, update the hashes with `python3 -m vesse
 | -------- | ----------------------------------------------------------------------- |
 | Data     | Python 3.12 standard library, `unittest`                                |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query     |
-| Map      | Leaflet with OpenStreetMap tiles                                        |
+| Map      | MapLibre GL in 3D: OpenFreeMap vector tiles (OpenStreetMap data) and open Terrarium elevation tiles, no API key; a flat SVG drawing when WebGL is missing |
 | Charts   | Hand-built SVG with `d3-scale` and `d3-shape`                           |
 | Quality  | Vitest, Testing Library, ESLint, Prettier, GitHub Actions, GitHub Pages |
 

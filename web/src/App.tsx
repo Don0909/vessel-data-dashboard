@@ -6,7 +6,7 @@ import { FleetPage } from "./pages/FleetPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { TripsPage } from "./pages/TripsPage";
 
-// The trip page brings in Leaflet, so it loads only when a trip is opened.
+// The trip page brings in the map library, so it loads only when a trip is opened.
 const TripDetailPage = lazy(() =>
   import("./pages/TripDetailPage").then((m) => ({ default: m.TripDetailPage })),
 );

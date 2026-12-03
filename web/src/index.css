@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource/jetbrains-mono/500.css";
 
@@ -109,4 +108,23 @@ h3 {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Map controls in the console colours (scoped to the map so they win over the library's CSS). */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background: var(--surface);
+  color: var(--muted);
+}
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: var(--link);
+}
+.maplibregl-map .maplibregl-ctrl-attrib-button {
+  background-color: var(--surface);
+  filter: invert(1) hue-rotate(180deg);
+}
+.maplibregl-map .maplibregl-cooperative-gesture-screen {
+  background: rgb(5 18 48 / 0.75);
+  color: var(--ink);
 }

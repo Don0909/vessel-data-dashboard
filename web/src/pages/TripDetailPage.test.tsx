@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeDetail, vessels } from "../test/fixtures";
 import { TripDetailPage } from "./TripDetailPage";
 
-// Leaflet needs a real layout engine; the map has its own checks in the browser.
+// The 3D map needs WebGL; its geometry has unit tests and the map is checked in the browser.
 vi.mock("../components/TripMap", () => ({
   TripMap: ({
     selectedAlertId,
