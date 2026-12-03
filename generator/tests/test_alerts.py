@@ -142,13 +142,13 @@ class FuelSpikeTest(unittest.TestCase):
 
 
 class HighFuelUseTest(unittest.TestCase):
-    def test_compares_with_the_vessel_median(self):
+    def test_compares_with_the_vessel_median_efficiency(self):
         samples = make_samples([18] * 10)
-        self.assertEqual(detect_high_fuel_use(12.0, 10.0, samples), [])
-        alerts = detect_high_fuel_use(14.0, 10.0, samples)
+        self.assertEqual(detect_high_fuel_use(1.2, 1.0, samples), [])
+        alerts = detect_high_fuel_use(1.4, 1.0, samples)
         self.assertEqual((alerts[0].type, alerts[0].severity, alerts[0].peak), ("high_fuel_use", "warning", 1.4))
         self.assertEqual((alerts[0].start_s, alerts[0].end_s), (0, 9 * DT_S))
-        self.assertEqual(detect_high_fuel_use(17.0, 10.0, samples)[0].severity, "critical")
+        self.assertEqual(detect_high_fuel_use(1.7, 1.0, samples)[0].severity, "critical")
 
     def test_not_repeated_when_another_alert_already_explains_the_fuel(self):
         samples = make_samples([18] * 5 + [25] * 4)
