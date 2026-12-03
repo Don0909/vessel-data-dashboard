@@ -48,3 +48,36 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+      # The first page load stays small, and the map library stays out of it.
+      - run: npm run size
+
+  e2e:
+    name: End-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Generate the data
+        working-directory: generator
+        run: python -m vessel_data --seed 42 --check-manifest data-manifest.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Desktop and phone sizes, a browser without WebGL, and an axe accessibility check.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report
+          retention-days: 7
