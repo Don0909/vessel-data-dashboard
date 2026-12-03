@@ -7,6 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from . import alerts as rules
+from . import maintenance
 from .alerts import Alert, detect_high_fuel_use, detect_trip_alerts, fuel_already_explained
 from .fleet import VESSELS
 from .geo import haversine_nm
@@ -26,6 +27,14 @@ class TripResult:
     def fuel_per_nm(self) -> float:
         return self.fuel_l / self.distance_nm
 
+    @property
+    def efficiency(self) -> float:
+        """Fuel burned ÷ fuel the reference curve expects at the speeds actually sailed."""
+        expected = sum(
+            self.plan.vessel.expected_fuel_lph(s) * DT_S / 3600 for s in self.samples.speed_kn[:-1]
+        )
+        return self.fuel_l / expected
+
 
 def _iso(moment) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -44,7 +53,9 @@ def _fuel_l(samples: Samples) -> float:
 def build(seed: int) -> list[TripResult]:
     results = []
     for plan in plan_month(seed):
-        samples = simulate_trip(plan.vessel, plan.route, plan.sea, plan.anomalies, trip_rng(seed, plan.id))
+        samples = simulate_trip(
+            plan.vessel, plan.route, plan.sea, plan.anomalies, trip_rng(seed, plan.id), plan.wear
+        )
         results.append(
             TripResult(
                 plan=plan,
@@ -66,6 +77,49 @@ def build(seed: int) -> list[TripResult]:
                 continue
             result.alerts += detect_high_fuel_use(result.fuel_per_nm, median, result.samples)
     return results
+
+
+def trends(results: list[TripResult]) -> dict[str, maintenance.VesselTrend]:
+    """The maintenance rule for every vessel, from its trips without a fuel alert."""
+    found = {}
+    for vessel in VESSELS.values():
+        points = [
+            maintenance.TripEfficiency(maintenance.day_of(r.plan.departure, PERIOD_START), r.efficiency)
+            for r in results
+            if r.plan.vessel.id == vessel.id
+            and not any(a.type in maintenance.EXCLUDED_ALERTS for a in r.alerts)
+        ]
+        trend = maintenance.vessel_trend(vessel.name, points, PERIOD_DAYS)
+        if trend:
+            found[vessel.id] = trend
+    return found
+
+
+def maintenance_json(found: dict[str, maintenance.VesselTrend]) -> list[dict]:
+    def date(day: int) -> str:
+        return f"{PERIOD_START + timedelta(days=day):%Y-%m-%d}"
+
+    items = []
+    for vessel_id, trend in found.items():
+        alert = trend.alert
+        items.append(
+            {
+                "vesselId": vessel_id,
+                "baselineEfficiency": trend.baseline,
+                "daily": [{"date": date(day), "ratio": ratio} for day, ratio in trend.daily],
+                "alert": None
+                if alert is None
+                else {
+                    "type": "efficiency_trend",
+                    "severity": alert.severity,
+                    "since": date(alert.since_day),
+                    "worseByPct": round(alert.worse_by * 100, 1),
+                    "perWeekPct": round(alert.per_week * 100, 1),
+                    "message": alert.message,
+                },
+            }
+        )
+    return items
 
 
 def summary(result: TripResult) -> dict:
@@ -133,6 +187,10 @@ def meta(seed: int) -> dict:
             "impactLimitG": rules.IMPACT_LIMIT_G,
             "impactCriticalG": rules.IMPACT_CRITICAL_G,
             "safeSpeedFactor": {name: sea.safe_speed_factor for name, sea in SEA_STATES.items()},
+            "efficiencyLimitPct": round(maintenance.LIMIT * 100),
+            "efficiencyCriticalPct": round(maintenance.CRITICAL * 100),
+            "efficiencyWindowDays": maintenance.WINDOW_DAYS,
+            "efficiencyMinDaysOver": maintenance.MIN_DAYS_OVER,
         },
     }
 
@@ -157,6 +215,7 @@ def write_dataset(seed: int, out: Path) -> list[TripResult]:
     _write(out / "vessels.json", [v.to_json() for v in VESSELS.values()], pretty=True)
     newest_first = sorted(results, key=lambda r: r.plan.departure, reverse=True)
     _write(out / "trips.json", [summary(r) for r in newest_first], pretty=True)
+    _write(out / "maintenance.json", maintenance_json(trends(results)), pretty=True)
     for result in results:
         _write(trips_dir / f"{result.plan.id}.json", detail(result), pretty=False)
     return results

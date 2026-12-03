@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { trips, vessels } from "../test/fixtures";
-import type { DatasetMeta } from "../types/data";
+import type { DatasetMeta, VesselMaintenance } from "../types/data";
 import { FleetPage } from "./FleetPage";
 
 const meta: DatasetMeta = {
@@ -22,8 +22,37 @@ const meta: DatasetMeta = {
     impactLimitG: 3,
     impactCriticalG: 4,
     safeSpeedFactor: { calm: 1.2, moderate: 1, rough: 0.75 },
+    efficiencyLimitPct: 6,
+    efficiencyCriticalPct: 10,
+    efficiencyWindowDays: 10,
+    efficiencyMinDaysOver: 3,
   },
 };
+
+const healthy: VesselMaintenance[] = [
+  {
+    vesselId: "kria",
+    baselineEfficiency: 1,
+    daily: [{ date: "2026-11-02", ratio: 1 }],
+    alert: null,
+  },
+];
+
+const wearing: VesselMaintenance[] = [
+  {
+    vesselId: "hafdis",
+    baselineEfficiency: 1.01,
+    daily: [{ date: "2026-11-18", ratio: 1.08 }],
+    alert: {
+      type: "efficiency_trend",
+      severity: "warning",
+      since: "2026-11-23",
+      worseByPct: 8.3,
+      perWeekPct: 3.5,
+      message: "Hafdís burns 8 % more fuel than at the start of the month for the same speeds.",
+    },
+  },
+];
 
 function serve(files: Record<string, unknown>) {
   vi.stubGlobal(
@@ -59,7 +88,12 @@ afterEach(() => {
 
 describe("FleetPage", () => {
   it("shows totals, one row per vessel and the trips with alerts", async () => {
-    serve({ "vessels.json": vessels, "trips.json": trips, "meta.json": meta });
+    serve({
+      "vessels.json": vessels,
+      "trips.json": trips,
+      "meta.json": meta,
+      "maintenance.json": healthy,
+    });
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "Fleet overview" })).toBeInTheDocument();
@@ -79,7 +113,12 @@ describe("FleetPage", () => {
   });
 
   it("links every trip dot in the chart and marks the unusual ones", async () => {
-    serve({ "vessels.json": vessels, "trips.json": trips, "meta.json": meta });
+    serve({
+      "vessels.json": vessels,
+      "trips.json": trips,
+      "meta.json": meta,
+      "maintenance.json": healthy,
+    });
     renderPage();
 
     const chart = await screen.findByRole("group", { name: /fuel per nautical mile/i });
@@ -88,6 +127,32 @@ describe("FleetPage", () => {
     expect(
       within(chart).getByRole("link", { name: /Kría, Wed 4 Nov: 15.0 litres.*\+15%/ }),
     ).toBeInTheDocument();
+  });
+
+  it("says when every vessel burns fuel as usual", async () => {
+    serve({
+      "vessels.json": vessels,
+      "trips.json": trips,
+      "meta.json": meta,
+      "maintenance.json": healthy,
+    });
+    renderPage();
+    const fine = await screen.findByRole("region", { name: "Maintenance" });
+    expect(fine).toHaveTextContent("Every vessel burns fuel as it did at the start of the month.");
+  });
+
+  it("names a vessel whose efficiency keeps getting worse", async () => {
+    serve({
+      "vessels.json": vessels,
+      "trips.json": trips,
+      "meta.json": meta,
+      "maintenance.json": wearing,
+    });
+    renderPage();
+    const section = await screen.findByRole("region", { name: "Maintenance" });
+    expect(within(section).getByText("Hafdís: check hull and propeller")).toBeInTheDocument();
+    expect(within(section).getByText("Over the limit since Mon 23 Nov")).toBeInTheDocument();
+    expect(within(section).getByText("Warning")).toBeInTheDocument();
   });
 
   it("offers to retry when the data cannot be loaded", async () => {

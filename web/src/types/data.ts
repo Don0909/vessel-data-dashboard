@@ -68,6 +68,23 @@ export interface TripDetail {
   alerts: TripAlert[];
 }
 
+/** One vessel in maintenance.json: its fuel efficiency trend and, if it needs a check, why. */
+export interface VesselMaintenance {
+  vesselId: string;
+  /** Median of fuel burned ÷ expected fuel in the first week. */
+  baselineEfficiency: number;
+  /** Daily median efficiency ÷ baseline: 1.08 means 8 % more fuel than normal. */
+  daily: { date: string; ratio: number }[];
+  alert: {
+    type: "efficiency_trend";
+    severity: Severity;
+    since: string;
+    worseByPct: number;
+    perWeekPct: number;
+    message: string;
+  } | null;
+}
+
 export interface DatasetMeta {
   seed: number;
   periodStart: string;
@@ -84,5 +101,9 @@ export interface DatasetMeta {
     impactLimitG: number;
     impactCriticalG: number;
     safeSpeedFactor: Record<SeaState, number>;
+    efficiencyLimitPct: number;
+    efficiencyCriticalPct: number;
+    efficiencyWindowDays: number;
+    efficiencyMinDaysOver: number;
   };
 }

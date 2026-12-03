@@ -57,6 +57,13 @@ HULL_FOULING_TRIPS = 6
 SLAMMING_VESSELS = ("kria", "hafdis", "sula", "lundi")
 SLAMMING_TRIPS = 10
 
+# Slow wear: one vessel's hull fouls during the month, so it burns a little more fuel
+# every day. It is the vessel's condition, not a problem of one trip, so it is not an
+# Anomaly: it shows only in the trend across trips, which the maintenance rule watches.
+WEAR_MIN_TRIPS = 15
+WEAR_START_DAYS = (8, 14)
+WEAR_FINAL = (0.09, 0.12)
+
 
 @dataclass
 class TripPlan:
@@ -66,6 +73,7 @@ class TripPlan:
     departure: datetime
     sea: SeaState
     anomalies: list[Anomaly] = field(default_factory=list)
+    wear: float = 0.0  # extra fuel burn from slow wear, as a fraction (0.05 = 5 % more)
 
 
 def _at(day: int, hour: int, minute: int, jitter_min: int, rng: random.Random) -> datetime:
@@ -107,7 +115,21 @@ def plan_month(seed: int) -> list[TripPlan]:
 
     trips.sort(key=lambda t: (t.departure, t.id))
     _plant_anomalies(trips, rng)
+    _plant_wear(trips, rng)
     return trips
+
+
+def _plant_wear(trips: list[TripPlan], rng: random.Random) -> None:
+    counts = {v: sum(1 for t in trips if t.vessel.id == v) for v in VESSELS}
+    vessel_id = rng.choice(sorted(v for v, n in counts.items() if n >= WEAR_MIN_TRIPS))
+    start = rng.randint(*WEAR_START_DAYS)
+    final = rng.uniform(*WEAR_FINAL)
+    for trip in trips:
+        if trip.vessel.id != vessel_id:
+            continue
+        day = (trip.departure - PERIOD_START).total_seconds() / 86400
+        if day > start:
+            trip.wear = round(final * (day - start) / (PERIOD_DAYS - start), 4)
 
 
 def cruising_step(trip: TripPlan, rng: random.Random) -> int:

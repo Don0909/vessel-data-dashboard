@@ -126,6 +126,7 @@ def simulate_trip(
     sea: SeaState,
     anomalies: list[Anomaly],
     rng: random.Random,
+    wear: float = 0.0,
 ) -> Samples:
     legs = leg_lengths_nm(route.waypoints)
     cumulative = [0.0]
@@ -145,7 +146,7 @@ def simulate_trip(
         remaining = total - travelled
         taper = min(1.0, travelled / 0.5, remaining / 0.5)
         position: Point = offset_sideways(a, b, interpolate(a, b, fraction), sideways * taper)
-        _record(samples, step, position, speed, vessel, sea, anomalies, rng)
+        _record(samples, step, position, speed, vessel, sea, anomalies, rng, wear)
 
         if remaining <= 1e-9 or step >= MAX_STEPS:
             break
@@ -184,8 +185,9 @@ def _record(
     sea: SeaState,
     anomalies: list[Anomaly],
     rng: random.Random,
+    wear: float = 0.0,
 ) -> None:
-    fuel = vessel.expected_fuel_lph(speed) * (1 + rng.gauss(0, 0.04))
+    fuel = vessel.expected_fuel_lph(speed) * (1 + rng.gauss(0, 0.04)) * (1 + wear)
     fouling = _active(anomalies, "hull_fouling", step)
     if fouling:
         fuel *= fouling.magnitude

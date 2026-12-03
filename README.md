@@ -47,6 +47,14 @@ A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland.
 
 **Safe speed.** Each trip has a speed guidance for its vessel and its seas: 1.2× cruising speed in calm seas, cruising speed in moderate seas and 0.75× in rough seas, never above the vessel's maximum, rounded to half a knot. It is drawn on the speed chart. Planted slamming happens on a full-speed leg with the skipper pushing on above it.
 
+### Maintenance rule
+
+One vessel gets slow wear on purpose: from a random day in the second week its hull fouls a little more every day, so it burns up to about 10 % more fuel by the end of the month. No single trip looks wrong; only the trend does.
+
+- **Efficiency of a trip** = fuel burned ÷ fuel the reference curve expects at the speeds actually sailed (1.00 is healthy). Trips with a fuel alert are left out, because their extra fuel is already explained.
+- **Baseline** = the vessel's median efficiency in the first week.
+- Each day a straight line is fitted to the last 10 days of trips. If it stays **6 % or more above the baseline and rising for at least 3 days** up to the end of the month, the vessel needs a check of hull and propeller; 10 % or more is critical. A test checks, for several seeds, that only the vessel with planted wear is flagged.
+
 Short dips of up to a minute do not split one problem into two alerts. The key test checks that, for several seeds, **every planted problem raises exactly its alert and no trip raises any other**. The same seed always writes byte-identical files. The data itself is not kept in git: only the SHA-256 hash of every file is (`generator/data-manifest.json`), and CI fails if the generator no longer produces exactly those files. The deploy generates the data fresh and runs the same check.
 
 ## Running it

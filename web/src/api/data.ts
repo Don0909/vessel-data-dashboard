@@ -1,5 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import type { DatasetMeta, TripDetail, TripSummary, Vessel } from "../types/data";
+import type {
+  DatasetMeta,
+  TripDetail,
+  TripSummary,
+  Vessel,
+  VesselMaintenance,
+} from "../types/data";
 
 export class DataError extends Error {
   readonly status: number;
@@ -49,6 +55,13 @@ export function useTrips() {
 
 export function useMeta() {
   return useQuery({ queryKey: ["meta"], queryFn: () => fetchData<DatasetMeta>("meta.json") });
+}
+
+export function useMaintenance() {
+  return useQuery({
+    queryKey: ["maintenance"],
+    queryFn: () => fetchData<VesselMaintenance[]>("maintenance.json"),
+  });
 }
 
 export function useTrip(id: string) {

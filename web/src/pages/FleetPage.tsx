@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { useMeta, useTrips, useVessels } from "../api/data";
+import { useMaintenance, useMeta, useTrips, useVessels } from "../api/data";
 import { EfficiencyChart } from "../components/EfficiencyChart";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { StatTile } from "../components/StatTile";
@@ -16,8 +16,9 @@ export function FleetPage() {
   const vesselsQuery = useVessels();
   const tripsQuery = useTrips();
   const metaQuery = useMeta();
+  const maintenanceQuery = useMaintenance();
 
-  const failed = [vesselsQuery, tripsQuery, metaQuery].find((q) => q.isError);
+  const failed = [vesselsQuery, tripsQuery, metaQuery, maintenanceQuery].find((q) => q.isError);
   if (failed) {
     return (
       <ErrorMessage
@@ -26,11 +27,12 @@ export function FleetPage() {
           void vesselsQuery.refetch();
           void tripsQuery.refetch();
           void metaQuery.refetch();
+          void maintenanceQuery.refetch();
         }}
       />
     );
   }
-  if (!vesselsQuery.data || !tripsQuery.data || !metaQuery.data) {
+  if (!vesselsQuery.data || !tripsQuery.data || !metaQuery.data || !maintenanceQuery.data) {
     return <LoadingMessage text="Loading the fleet…" />;
   }
 
@@ -40,6 +42,8 @@ export function FleetPage() {
   const sum = totals(trips);
   const perVessel = statsByVessel(vessels, trips);
   const withAlerts = trips.filter(hasAlerts);
+  const needsCheck = maintenanceQuery.data.filter((m) => m.alert !== null);
+  const vesselName = (id: string) => vessels.find((v) => v.id === id)?.name ?? id;
 
   return (
     <div className="space-y-10">
@@ -74,6 +78,39 @@ export function FleetPage() {
             detail={`${sum.critical} critical · ${sum.warning} warning`}
           />
         </dl>
+      </section>
+
+      <section aria-labelledby="maintenance-title">
+        <h2 id="maintenance-title" className="text-xl font-bold">
+          Maintenance
+        </h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
+          Each vessel&apos;s fuel efficiency is compared with its first week. A slow, steady rise of{" "}
+          {meta.rules.efficiencyLimitPct} % or more usually means a fouled hull or a damaged
+          propeller.
+        </p>
+        {needsCheck.length === 0 ? (
+          <p className="mt-4 rounded-2xl border border-ok-line bg-ok-bg p-4 text-sm text-ok-fg">
+            Every vessel burns fuel as it did at the start of the month.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {needsCheck.map((m) => (
+              <li key={m.vesselId} className="rounded-2xl border border-line p-4">
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-ink">
+                    {vesselName(m.vesselId)}: check hull and propeller
+                  </span>
+                  {m.alert && <SeverityBadge severity={m.alert.severity} />}
+                </span>
+                <span className="mt-1 block text-sm tabular-nums text-muted">
+                  Over the limit since {m.alert && formatDate(`${m.alert.since}T00:00:00Z`)}
+                </span>
+                <span className="mt-2 block text-sm text-fg">{m.alert?.message}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="efficiency-title">
