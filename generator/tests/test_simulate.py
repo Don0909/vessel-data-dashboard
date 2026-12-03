@@ -10,6 +10,7 @@ from vessel_data.simulate import (
     SEA_STATES,
     Anomaly,
     estimated_steps,
+    safe_speed_kn,
     simulate_trip,
 )
 
@@ -101,6 +102,19 @@ class SimulateTest(unittest.TestCase):
             self.assertLess(len(samples), estimate * 1.6, route_id)
 
 
+class SafeSpeedTest(unittest.TestCase):
+    def test_slower_in_bigger_seas_and_never_over_the_maximum(self):
+        for vessel in VESSELS.values():
+            calm, moderate, rough = (safe_speed_kn(vessel, SEA_STATES[s]) for s in ("calm", "moderate", "rough"))
+            self.assertGreaterEqual(calm, moderate, vessel.id)
+            self.assertGreater(moderate, rough, vessel.id)
+            self.assertLessEqual(calm, vessel.max_speed_kn, vessel.id)
+            self.assertEqual(calm * 2, int(calm * 2), vessel.id)  # half-knot steps
+
+    def test_kria_in_moderate_seas(self):
+        self.assertEqual(safe_speed_kn(VESSELS["kria"], SEA_STATES["moderate"]), 18.0)
+
+
 class AnomalyEffectsTest(unittest.TestCase):
     def test_overspeed_pushes_speed_over_the_maximum(self):
         samples = run(anomalies=[Anomaly("overspeed", start_step=40, steps=8, magnitude=2.0)])
@@ -124,6 +138,8 @@ class AnomalyEffectsTest(unittest.TestCase):
         self.assertTrue(all(g >= 3.05 for g in window[::2]))  # readings 30, 32, 34, 36
         self.assertTrue(all(g < 3.0 for g in window[1::2]))
         self.assertTrue(all(g < 3.0 for g in samples.impact_g[:30] + samples.impact_g[37:]))
+        safe = safe_speed_kn(VESSELS["kria"], SEA_STATES["moderate"])
+        self.assertGreater(max(samples.speed_kn[30:37]), safe)  # pushing on too fast
 
 
 if __name__ == "__main__":

@@ -43,7 +43,9 @@ A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland.
 | Heavy roll    | roll is over ±20° for at least 1 minute                                                                        | over 25°        |
 | Fuel spike    | 5-minute average fuel burn is over 1.5× the expected burn for that speed, for at least 2 minutes, while moving | over 1.8×       |
 | High fuel use | fuel per nautical mile for the whole trip is over 1.3× the vessel's median, unless an overspeed or fuel spike already explains it | over 1.6×       |
-| Impact        | a reading's peak vertical acceleration is 3 g or more; hits up to 2 minutes apart are one alert                | 4 g or more     |
+| Impact        | a reading's peak vertical acceleration is 3 g or more; hits up to 2 minutes apart are one alert. If the boat was faster than the safe speed, the alert says so | 4 g or more     |
+
+**Safe speed.** Each trip has a speed guidance for its vessel and its seas: 1.2× cruising speed in calm seas, cruising speed in moderate seas and 0.75× in rough seas, never above the vessel's maximum, rounded to half a knot. It is drawn on the speed chart. Planted slamming happens on a full-speed leg with the skipper pushing on above it.
 
 Short dips of up to a minute do not split one problem into two alerts. The key test checks that, for several seeds, **every planted problem raises exactly its alert and no trip raises any other**. The same seed always writes byte-identical files. The data itself is not kept in git: only the SHA-256 hash of every file is (`generator/data-manifest.json`), and CI fails if the generator no longer produces exactly those files. The deploy generates the data fresh and runs the same check.
 

@@ -21,6 +21,7 @@ const meta: DatasetMeta = {
     highFuelRatio: 1.3,
     impactLimitG: 3,
     impactCriticalG: 4,
+    safeSpeedFactor: { calm: 1.2, moderate: 1, rough: 0.75 },
   },
 };
 

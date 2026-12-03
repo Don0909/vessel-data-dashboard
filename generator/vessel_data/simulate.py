@@ -37,13 +37,23 @@ class SeaState:
     roll_amp_deg: float
     pitch_amp_deg: float
     impact_g: float  # typical peak at cruising speed
+    safe_speed_factor: float  # safe speed = factor × cruising speed, never above the maximum
 
 
 SEA_STATES: dict[str, SeaState] = {
-    "calm": SeaState("calm", roll_amp_deg=3.0, pitch_amp_deg=1.5, impact_g=0.4),
-    "moderate": SeaState("moderate", roll_amp_deg=7.0, pitch_amp_deg=3.0, impact_g=0.9),
-    "rough": SeaState("rough", roll_amp_deg=12.0, pitch_amp_deg=5.0, impact_g=1.4),
+    "calm": SeaState("calm", roll_amp_deg=3.0, pitch_amp_deg=1.5, impact_g=0.4, safe_speed_factor=1.2),
+    "moderate": SeaState("moderate", roll_amp_deg=7.0, pitch_amp_deg=3.0, impact_g=0.9, safe_speed_factor=1.0),
+    "rough": SeaState("rough", roll_amp_deg=12.0, pitch_amp_deg=5.0, impact_g=1.4, safe_speed_factor=0.75),
 }
+
+
+def safe_speed_kn(vessel: Vessel, sea: SeaState) -> float:
+    """The speed guidance shown to the skipper: slower in bigger seas, rounded to half a knot."""
+    return round(min(vessel.max_speed_kn, vessel.cruise_speed_kn * sea.safe_speed_factor) * 2) / 2
+
+
+# A skipper who slams into waves is going faster than the seas allow.
+SLAMMING_SPEED_FACTOR = 1.15
 
 # Normal running never reaches the alert limit: the peak is capped well below 3 g.
 NORMAL_IMPACT_MAX_G = 2.7
@@ -146,6 +156,9 @@ def simulate_trip(
             target = min(target, HARBOUR_SPEED_KN)
         if remaining < DOCKING_ZONE_NM:
             target = min(target, DOCKING_SPEED_KN)
+        slamming = _active(anomalies, "slamming", step + 1)
+        if slamming:
+            target = max(target, safe_speed_kn(vessel, sea) * SLAMMING_SPEED_FACTOR)
         overspeed = _active(anomalies, "overspeed", step + 1)
         if overspeed:
             target = vessel.max_speed_kn + overspeed.magnitude

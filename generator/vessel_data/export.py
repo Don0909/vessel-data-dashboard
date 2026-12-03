@@ -11,7 +11,7 @@ from .alerts import Alert, detect_high_fuel_use, detect_trip_alerts, fuel_alread
 from .fleet import VESSELS
 from .geo import haversine_nm
 from .schedule import PERIOD_DAYS, PERIOD_START, TripPlan, plan_month, trip_rng
-from .simulate import DT_S, Samples, simulate_trip
+from .simulate import DT_S, SEA_STATES, Samples, safe_speed_kn, simulate_trip
 
 
 @dataclass
@@ -51,7 +51,7 @@ def build(seed: int) -> list[TripResult]:
                 samples=samples,
                 distance_nm=_distance_nm(samples),
                 fuel_l=_fuel_l(samples),
-                alerts=detect_trip_alerts(samples, plan.vessel),
+                alerts=detect_trip_alerts(samples, plan.vessel, safe_speed_kn(plan.vessel, plan.sea)),
             )
         )
 
@@ -88,6 +88,7 @@ def summary(result: TripResult) -> dict:
         "fuelL": round(result.fuel_l),
         "fuelPerNm": round(result.fuel_per_nm, 2),
         "seaState": plan.sea.name,
+        "safeSpeedKn": safe_speed_kn(plan.vessel, plan.sea),
         "alertCount": {
             "warning": severities.count("warning"),
             "critical": severities.count("critical"),
@@ -131,6 +132,7 @@ def meta(seed: int) -> dict:
             "highFuelRatio": rules.HIGH_FUEL_RATIO,
             "impactLimitG": rules.IMPACT_LIMIT_G,
             "impactCriticalG": rules.IMPACT_CRITICAL_G,
+            "safeSpeedFactor": {name: sea.safe_speed_factor for name, sea in SEA_STATES.items()},
         },
     }
 

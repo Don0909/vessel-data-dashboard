@@ -211,9 +211,12 @@ function TripView({
           unit="kn"
           values={samples.speedKn}
           strokeClass="stroke-series-speed"
-          thresholds={
-            maxSpeedKn !== null ? [{ value: maxSpeedKn, label: `Limit ${maxSpeedKn} kn` }] : []
-          }
+          thresholds={[
+            ...(maxSpeedKn !== null
+              ? [{ value: maxSpeedKn, label: `Limit ${maxSpeedKn} kn` }]
+              : []),
+            { value: trip.safeSpeedKn, label: `Safe ${trip.safeSpeedKn} kn` },
+          ]}
           highlights={highlightsFor("speed")}
         />
         <TimeSeriesChart

@@ -1,7 +1,7 @@
 """Alert rules. They only look at the readings, never at the planted anomalies.
 
-Every rule needs the problem to last a minimum time, so a single noisy reading
-does not raise an alert. Each alert keeps its window, its peak value and the
+Most rules need the problem to last a minimum time, so a single noisy reading
+does not raise an alert (impacts are the exception: one hard hit matters). Each alert keeps its window, its peak value and the
 threshold it broke, so the dashboard can show exactly why it fired.
 """
 
@@ -148,14 +148,18 @@ def detect_heavy_roll(samples: Samples) -> list[Alert]:
     return alerts
 
 
-def detect_impacts(samples: Samples) -> list[Alert]:
+def detect_impacts(samples: Samples, safe_speed_kn: float | None = None) -> list[Alert]:
     """Hard hits on the hull. One hit is already worth knowing about, so there is no
-    minimum duration; hits close together are one alert, with the hardest as its peak."""
+    minimum duration; hits close together are one alert, with the hardest as its peak.
+
+    With the safe speed for the day's seas, the message also says what to do about it.
+    """
     alerts = []
     flags = [g >= IMPACT_LIMIT_G for g in samples.impact_g]
     for first, last in runs(flags, IMPACT_MERGE_GAP_STEPS):
         window = samples.impact_g[first : last + 1]
         peak = max(window)
+        speed = samples.speed_kn[first + window.index(peak)]
         hits = sum(1 for g in window if g >= IMPACT_LIMIT_G)
         severity = "critical" if peak >= IMPACT_CRITICAL_G else "warning"
         spread = _duration_s(first, last)
@@ -163,6 +167,9 @@ def detect_impacts(samples: Samples) -> list[Alert]:
             detail = "one hit"
         else:
             detail = f"{hits} hits in {_minutes(spread)}"
+        message = f"Impact of {peak:.1f} g, over the {IMPACT_LIMIT_G:g} g limit ({detail})."
+        if safe_speed_kn is not None and speed > safe_speed_kn:
+            message += f" Speed was {speed:.1f} kn; the safe speed for these seas is {safe_speed_kn:g} kn."
         alerts.append(
             Alert(
                 type="impact",
@@ -172,7 +179,7 @@ def detect_impacts(samples: Samples) -> list[Alert]:
                 peak=peak,
                 threshold=IMPACT_LIMIT_G,
                 unit="g",
-                message=f"Impact of {peak:.1f} g, over the {IMPACT_LIMIT_G:g} g limit ({detail}).",
+                message=message,
             )
         )
     return alerts
@@ -265,12 +272,12 @@ def fuel_already_explained(alerts: list[Alert]) -> bool:
     return any(a.type in FUEL_EXPLAINED_BY for a in alerts)
 
 
-def detect_trip_alerts(samples: Samples, vessel: Vessel) -> list[Alert]:
+def detect_trip_alerts(samples: Samples, vessel: Vessel, safe_speed_kn: float | None = None) -> list[Alert]:
     """All rules that only need this trip's readings, in time order."""
     alerts = (
         detect_overspeed(samples, vessel)
         + detect_heavy_roll(samples)
         + detect_fuel_spike(samples, vessel)
-        + detect_impacts(samples)
+        + detect_impacts(samples, safe_speed_kn)
     )
     return sorted(alerts, key=lambda a: (a.start_s, a.type))

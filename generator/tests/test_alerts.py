@@ -108,6 +108,13 @@ class ImpactTest(unittest.TestCase):
         self.assertEqual((alerts[0].start_s, alerts[0].end_s), (30, 210))
         self.assertIn("3 hits", alerts[0].message)
 
+    def test_says_when_the_boat_was_faster_than_the_safe_speed(self):
+        samples = make_samples([16, 21, 21, 16], impact=[0.5, 3.6, 0.5, 0.5])
+        message = detect_impacts(samples, safe_speed_kn=18.0)[0].message
+        self.assertIn("Speed was 21.0 kn; the safe speed for these seas is 18 kn.", message)
+        slow = detect_impacts(make_samples([16] * 4, impact=[0.5, 3.6, 0.5, 0.5]), safe_speed_kn=18.0)
+        self.assertNotIn("safe speed", slow[0].message)
+
     def test_hits_far_apart_are_two_alerts(self):
         impact = [3.2] + [0.5] * 5 + [3.3]  # a gap of 5 readings is more than 2 minutes
         self.assertEqual(len(detect_impacts(make_samples([20] * 7, impact=impact))), 2)

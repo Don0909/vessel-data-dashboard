@@ -29,6 +29,8 @@ export interface TripSummary {
   fuelL: number;
   fuelPerNm: number;
   seaState: SeaState;
+  /** Speed guidance for this vessel in this trip's seas. */
+  safeSpeedKn: number;
   alertCount: Record<Severity, number>;
   alerts: { type: AlertType; severity: Severity }[];
 }
@@ -81,5 +83,6 @@ export interface DatasetMeta {
     highFuelRatio: number;
     impactLimitG: number;
     impactCriticalG: number;
+    safeSpeedFactor: Record<SeaState, number>;
   };
 }

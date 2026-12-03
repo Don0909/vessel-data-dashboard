@@ -36,6 +36,7 @@ export function makeTrip(overrides: Partial<TripSummary> = {}): TripSummary {
     fuelL: 110,
     fuelPerNm: 11,
     seaState: "calm",
+    safeSpeedKn: 21.5,
     alertCount: { warning: 0, critical: 0 },
     alerts: [],
     ...overrides,

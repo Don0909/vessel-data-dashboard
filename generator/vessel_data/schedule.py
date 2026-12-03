@@ -11,7 +11,8 @@ from datetime import datetime, timedelta, timezone
 
 from .fleet import VESSELS, Vessel
 from .routes import ROUTES, Route
-from .simulate import SEA_STATES, Anomaly, SeaState, estimated_steps
+from .geo import leg_lengths_nm
+from .simulate import DT_S, SEA_STATES, Anomaly, SeaState, estimated_steps
 
 PERIOD_START = datetime(2026, 11, 1, tzinfo=timezone.utc)
 PERIOD_DAYS = 30
@@ -109,6 +110,21 @@ def plan_month(seed: int) -> list[TripPlan]:
     return trips
 
 
+def cruising_step(trip: TripPlan, rng: random.Random) -> int:
+    """A step in the middle part of a leg run at full cruising speed, away from the harbours.
+
+    Slamming only happens when a boat is pushing on, not while it watches whales or fishes.
+    """
+    vessel, route = trip.vessel, trip.route
+    legs = leg_lengths_nm(route.waypoints)
+    hours = [length / (vessel.cruise_speed_kn * factor) for length, factor in zip(legs, route.leg_speed)]
+    starts = [sum(hours[:i]) for i in range(len(hours))]
+    cruising = [i for i in range(1, len(legs) - 1) if route.leg_speed[i] >= 1.0 and legs[i] > 1.0]
+    leg = rng.choice(cruising)
+    at_hours = starts[leg] + hours[leg] * rng.uniform(0.2, 0.5)
+    return int(at_hours * 3600 / DT_S)
+
+
 def _plant_anomalies(trips: list[TripPlan], rng: random.Random) -> None:
     free = list(trips)
 
@@ -150,11 +166,10 @@ def _plant_anomalies(trips: list[TripPlan], rng: random.Random) -> None:
             )
         )
     for trip in pick(SLAMMING_TRIPS, lambda t: t.vessel.id in SLAMMING_VESSELS and t.sea.name != "calm"):
-        steps = estimated_steps(trip.vessel, trip.route)
         trip.anomalies.append(
             Anomaly(
                 kind="slamming",
-                start_step=int(steps * rng.uniform(0.3, 0.5)),
+                start_step=cruising_step(trip, rng),
                 steps=rng.choice((5, 7, 9, 11)),  # odd, so the last reading is a hit too
                 magnitude=round(rng.uniform(3.2, 4.8), 1),
             )
