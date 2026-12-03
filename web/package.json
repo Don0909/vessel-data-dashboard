@@ -9,6 +9,8 @@
     "build": "tsc -b && vite build",
     "build:pages": "tsc -b && vite build --mode pages",
     "lint": "eslint .",
+    "size": "node scripts/check-size.mjs",
+    "e2e": "playwright test",
     "preview": "vite preview",
     "test": "vitest run",
     "format": "prettier --write .",
