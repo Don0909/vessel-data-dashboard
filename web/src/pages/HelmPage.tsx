@@ -5,8 +5,9 @@ import { projectFlat, trackCoords } from "../components/map/geometry";
 import { PlaybackBar } from "../components/PlaybackBar";
 import { ErrorMessage, LoadingMessage } from "../components/StatusMessage";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useLiveClock } from "../hooks/useLiveClock";
 import { useReplay } from "../hooks/useReplay";
-import { formatClock, formatDate, formatNumber } from "../lib/format";
+import { formatClock, formatDate, formatNumber, formatTime } from "../lib/format";
 import { cardinal, helmMessage, recentPeak, type HelmTone } from "../lib/helm";
 import type { TripDetail } from "../types/data";
 import { NotFoundPage } from "./NotFoundPage";
@@ -59,6 +60,8 @@ export function HelmPage() {
       maxSpeedKn={vessel?.maxSpeedKn ?? 30}
       impactLimitG={metaQuery.data.rules.impactLimitG}
       intervalS={metaQuery.data.sampleIntervalS}
+      periodStart={metaQuery.data.periodStart}
+      periodEnd={metaQuery.data.periodEnd}
     />
   );
 }
@@ -76,19 +79,33 @@ interface HelmProps {
   maxSpeedKn: number;
   impactLimitG: number;
   intervalS: number;
+  periodStart: string;
+  periodEnd: string;
 }
 
-function Helm({ detail, vesselName, maxSpeedKn, impactLimitG, intervalS }: HelmProps) {
+function Helm({
+  detail,
+  vesselName,
+  maxSpeedKn,
+  impactLimitG,
+  intervalS,
+  periodStart,
+  periodEnd,
+}: HelmProps) {
   const { trip, samples, alerts } = detail;
   const [day, setDay] = useState(false);
   const replay = useReplay(samples.t.length, intervalS);
   const [params] = useSearchParams();
+  // ?live=1 follows the live page's simulated clock instead of a replay.
+  const live = params.get("live") === "1";
+  const clock = useLiveClock(periodStart, periodEnd, live);
   useDocumentTitle(`Helm: ${vesselName} | Logn`);
 
   // Opens at ?t= seconds if given, then runs like a live screen would, unless the
   // user asked for less motion.
   const { seek, toggle } = replay;
   useEffect(() => {
+    if (live) return;
     const at = Number(params.get("t"));
     if (Number.isFinite(at) && at > 0) seek(at / intervalS);
     if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) toggle();
@@ -96,7 +113,9 @@ function Helm({ detail, vesselName, maxSpeedKn, impactLimitG, intervalS }: HelmP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const i = replay.index;
+  const last = samples.t.length - 1;
+  const liveS = (clock.now - Date.parse(trip.departure)) / 1000;
+  const i = live ? Math.max(0, Math.min(last, Math.floor(liveS / intervalS))) : replay.index;
   const speed = samples.speedKn[i] ?? 0;
   const heading = samples.headingDeg[i] ?? 0;
   const hit = recentPeak(samples.impactG, i);
@@ -114,7 +133,9 @@ function Helm({ detail, vesselName, maxSpeedKn, impactLimitG, intervalS }: HelmP
               {vesselName} <span className="font-normal text-muted">· Helm view</span>
             </p>
             <p className="text-xs text-muted">
-              Replay of {formatDate(trip.departure)}, played as if live · simulated data
+              {live
+                ? `Live · simulated, ${formatDate(trip.departure)}`
+                : `Replay of ${formatDate(trip.departure)}, played as if live · simulated data`}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -130,7 +151,7 @@ function Helm({ detail, vesselName, maxSpeedKn, impactLimitG, intervalS }: HelmP
               {day ? "Night mode" : "Day mode"}
             </button>
             <Link
-              to={`/trips/${trip.id}?t=${samples.t[i] ?? 0}`}
+              to={live ? "/live" : `/trips/${trip.id}?t=${samples.t[i] ?? 0}`}
               className="rounded-lg border border-line px-3 py-2 text-sm font-medium text-link hover:bg-surface-2"
             >
               Exit
@@ -237,19 +258,63 @@ function Helm({ detail, vesselName, maxSpeedKn, impactLimitG, intervalS }: HelmP
         </div>
 
         <div className="mt-auto">
-          <PlaybackBar
-            departure={trip.departure}
-            t={samples.t}
-            index={replay.index}
-            playing={replay.playing}
-            speed={replay.speed}
-            alerts={alerts.filter((a) => a.type !== "high_fuel_use")}
-            onToggle={replay.toggle}
-            onSeek={replay.seek}
-            onSpeed={replay.setSpeed}
-          />
+          {live ? (
+            <LiveBar
+              departure={trip.departure}
+              arrival={trip.arrival}
+              seconds={liveS}
+              duration={samples.t[last] ?? 0}
+              rate={clock.rate}
+            />
+          ) : (
+            <PlaybackBar
+              departure={trip.departure}
+              t={samples.t}
+              index={replay.index}
+              playing={replay.playing}
+              speed={replay.speed}
+              alerts={alerts.filter((a) => a.type !== "high_fuel_use")}
+              onToggle={replay.toggle}
+              onSeek={replay.seek}
+              onSpeed={replay.setSpeed}
+            />
+          )}
         </div>
       </div>
+    </div>
+  );
+}
+
+interface LiveBarProps {
+  departure: string;
+  arrival: string;
+  seconds: number;
+  duration: number;
+  rate: number;
+}
+
+/** In live mode there is nothing to scrub: the bar says where the trip stands. */
+function LiveBar({ departure, arrival, seconds, duration, rate }: LiveBarProps) {
+  const pct = Math.max(0, Math.min(100, (seconds / Math.max(1, duration)) * 100));
+  const text =
+    seconds < 0
+      ? `Leaves at ${formatTime(departure)}`
+      : seconds >= duration
+        ? `Arrived at ${formatTime(arrival)}`
+        : `Live · arrives at ${formatTime(arrival)}`;
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
+      <span className="flex items-center gap-2 text-sm font-semibold text-warn-fg">
+        <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-current" />
+        {text}
+      </span>
+      <div className="h-1.5 min-w-32 flex-1 rounded-full bg-surface-2" aria-hidden="true">
+        <div className="h-full rounded-full bg-series-speed" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-xs text-muted tabular-nums">clock {rate}×</span>
+      <Link to="/live" className="text-sm font-medium text-link hover:underline">
+        Live fleet
+      </Link>
     </div>
   );
 }

@@ -52,7 +52,7 @@ const weekly: Weekly = {
 };
 
 describe("tourStops", () => {
-  it("points at the hardest hit, the helm, the slow problem and the weekly change", () => {
+  it("points at the hardest hit, the helm, the slow problem, the weekly change and live", () => {
     const stops = tourStops(
       [hit("20261101-kria-1-1", 3.4), hit("20261130-kria-1-1", 4.4, 100)],
       [wearing],
@@ -64,6 +64,7 @@ describe("tourStops", () => {
       "/helm/20261130-kria-1?t=10",
       "#maintenance-title",
       "#weekly-title",
+      "/live",
     ]);
     expect(stops[0].detail).toBe("Kría took 4.4 g on Mon 30 Nov.");
     expect(stops[2].detail).toMatch(/^Hafdís burns 8.3 % more fuel/);

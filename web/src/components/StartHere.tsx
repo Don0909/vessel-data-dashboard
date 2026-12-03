@@ -47,7 +47,7 @@ export function StartHere({ stops }: { stops: TourStop[] }) {
             Start here: the demo in one minute
           </h2>
           <p className="mt-0.5 text-sm text-muted">
-            Four stops, each one a real moment in this month&apos;s data.
+            {stops.length} stops, each one a real moment in this month&apos;s data.
           </p>
         </div>
         <button
@@ -65,7 +65,7 @@ export function StartHere({ stops }: { stops: TourStop[] }) {
           Hide
         </button>
       </div>
-      <ol className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {stops.map((stop, i) => {
           const body = (
             <>

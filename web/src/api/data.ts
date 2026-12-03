@@ -82,13 +82,18 @@ export function useFleetTracks() {
   });
 }
 
-export function useTrip(id: string) {
-  return useQuery({
+/** The query for one trip's readings, shared by every page that needs them. */
+export function tripQuery(id: string) {
+  return {
     queryKey: ["trip", id],
     queryFn: () => {
       // Only well-formed ids reach the network: anything else is simply not a trip.
       if (!TRIP_ID.test(id)) throw new DataError(404, "Not found.");
       return fetchData<TripDetail>(`trips/${id}.json`);
     },
-  });
+  };
+}
+
+export function useTrip(id: string) {
+  return useQuery(tripQuery(id));
 }

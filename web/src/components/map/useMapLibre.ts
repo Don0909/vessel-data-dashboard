@@ -16,6 +16,8 @@ export interface MapOptions {
   /** How much taller the mountains look; 1 is real height. */
   exaggeration?: number;
   padding?: number;
+  /** Come closer once tilted (the tilt shows more sea at the top). Off when every edge matters. */
+  closeIn?: boolean;
 }
 
 /**
@@ -28,7 +30,14 @@ export function useMapLibre(container: RefObject<HTMLDivElement | null>, options
 
   useEffect(() => {
     if (!container.current) return;
-    const { bounds, pitch = 55, bearing = -15, exaggeration = 1.5, padding = 40 } = initial.current;
+    const {
+      bounds,
+      pitch = 55,
+      bearing = -15,
+      exaggeration = 1.5,
+      padding = 40,
+      closeIn = true,
+    } = initial.current;
     const instance = new MapLibreMap({
       container: container.current,
       style: BASE_STYLE,
@@ -53,7 +62,8 @@ export function useMapLibre(container: RefObject<HTMLDivElement | null>, options
       // A tilted camera shows more sea at the top, so it can come a little closer.
       const camera = instance.cameraForBounds(bounds, { padding, bearing });
       if (camera) {
-        instance.jumpTo({ ...camera, zoom: (camera.zoom ?? 0) + pitch / 120, pitch, bearing });
+        const zoom = (camera.zoom ?? 0) + (closeIn ? pitch / 120 : 0);
+        instance.jumpTo({ ...camera, zoom, pitch, bearing });
       }
       setMap(instance);
     });

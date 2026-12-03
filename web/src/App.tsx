@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { LoadingMessage } from "./components/StatusMessage";
 import { AlertsPage } from "./pages/AlertsPage";
 import { FleetPage } from "./pages/FleetPage";
+import { LivePage } from "./pages/LivePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { TripsPage } from "./pages/TripsPage";
 
@@ -38,6 +39,7 @@ export default function App() {
         <Route index element={<FleetPage />} />
         <Route path="trips" element={<TripsPage />} />
         <Route path="alerts" element={<AlertsPage />} />
+        <Route path="live" element={<LivePage />} />
         <Route
           path="trips/:id"
           element={

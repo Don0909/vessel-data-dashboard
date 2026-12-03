@@ -13,7 +13,8 @@ export const HELM_LEAD_S = 90;
 
 /**
  * The guided first look, built from the data so it always points at real moments:
- * the hardest hit, the same moment at the helm, the slow problem and the weekly change.
+ * the hardest hit, the same moment at the helm, the slow problem, the weekly change and
+ * the live view.
  * Stops whose data is missing are left out.
  */
 export function tourStops(
@@ -56,6 +57,15 @@ export function tourStops(
       title: "See what got better",
       detail: `${name(finding.vesselId)}: time above the safe speed fell from ${formatNumber(finding.overSafePctBefore, 1)} % to ${formatNumber(finding.overSafePctAfter, 1)} %, and hard hits from ${finding.hardHitsBefore} to ${finding.hardHitsAfter}.`,
       to: "#weekly-title",
+    });
+  }
+
+  if (stops.length > 0) {
+    stops.push({
+      title: "Watch the fleet live",
+      detail:
+        "Today's clock, this month's boats: readings every 30 seconds, alerts as they happen.",
+      to: "/live",
     });
   }
   return stops;
