@@ -98,6 +98,14 @@ class WriteDatasetTest(unittest.TestCase):
             self.assertEqual(len(fleet["impacts"]), sum(t["impactsOverLimit"] for t in trips))
             self.assertTrue(all(len(t["coords"]) >= 2 for t in fleet["tracks"]))
 
+            listed = json.loads((out / "alerts.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(listed), sum(len(t["alerts"]) for t in trips))
+            starts = [a["start"] for a in listed]
+            self.assertEqual(starts, sorted(starts, reverse=True))
+            first = listed[0]
+            detail = json.loads((out / "trips" / f"{first['tripId']}.json").read_text(encoding="utf-8"))
+            self.assertIn({k: v for k, v in first.items() if k not in ("tripId", "vesselId")}, detail["alerts"])
+
     def test_same_seed_writes_identical_files(self):
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             write_dataset(42, Path(a))

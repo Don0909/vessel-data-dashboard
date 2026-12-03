@@ -42,6 +42,16 @@ const NAV_ITEMS: NavItem[] = [
       </svg>
     ),
   },
+  {
+    to: "/alerts",
+    label: "Alerts",
+    icon: (
+      <svg aria-hidden="true" viewBox="0 0 16 16" className={iconClass}>
+        <path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11z" />
+        <path d="M6.5 14a1.5 1.5 0 0 0 3 0" />
+      </svg>
+    ),
+  },
 ];
 
 function navClass({ isActive }: { isActive: boolean }) {

@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
 import { LoadingMessage } from "./components/StatusMessage";
+import { AlertsPage } from "./pages/AlertsPage";
 import { FleetPage } from "./pages/FleetPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { TripsPage } from "./pages/TripsPage";
@@ -17,6 +18,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<FleetPage />} />
         <Route path="trips" element={<TripsPage />} />
+        <Route path="alerts" element={<AlertsPage />} />
         <Route
           path="trips/:id"
           element={

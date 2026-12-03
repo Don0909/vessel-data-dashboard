@@ -52,6 +52,12 @@ export interface TripAlert {
   message: string;
 }
 
+/** One row of alerts.json: a trip alert with the trip and vessel it belongs to. */
+export interface FleetAlert extends TripAlert {
+  tripId: string;
+  vesselId: string;
+}
+
 export interface TripSamples {
   t: number[];
   lat: number[];

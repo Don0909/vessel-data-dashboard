@@ -191,6 +191,18 @@ def detail(result: TripResult) -> dict:
     }
 
 
+def all_alerts(results: list[TripResult]) -> list[dict]:
+    """Every trip alert of the month in one list, newest first, for the alerts page."""
+    rows = []
+    for r in results:
+        for i, alert in enumerate(r.alerts):
+            row = alert.to_json(r.plan.id, i, r.plan.departure)
+            row["tripId"] = r.plan.id
+            row["vesselId"] = r.plan.vessel.id
+            rows.append(row)
+    return sorted(rows, key=lambda a: (a["start"], a["id"]), reverse=True)
+
+
 TRACK_EVERY_STEPS = 10  # one point every 5 minutes is plenty for a whole-month map
 
 
@@ -271,6 +283,7 @@ def write_dataset(seed: int, out: Path) -> list[TripResult]:
     _write(out / "trips.json", [summary(r) for r in newest_first], pretty=True)
     _write(out / "maintenance.json", maintenance_json(trends(results)), pretty=True)
     _write(out / "fleet-tracks.json", fleet_tracks(results), pretty=False)
+    _write(out / "alerts.json", all_alerts(results), pretty=False)
     for result in results:
         _write(trips_dir / f"{result.plan.id}.json", detail(result), pretty=False)
     return results
