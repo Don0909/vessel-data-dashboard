@@ -135,7 +135,8 @@ def _write(path: Path, data, pretty: bool) -> None:
         text = json.dumps(data, ensure_ascii=False, indent=2)
     else:
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    path.write_text(text + "\n", encoding="utf-8")
+    # Bytes, not text: the same file (and hash) on every operating system.
+    path.write_bytes((text + "\n").encode("utf-8"))
 
 
 def write_dataset(seed: int, out: Path) -> list[TripResult]:

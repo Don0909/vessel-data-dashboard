@@ -39,7 +39,7 @@ A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland.
 | Fuel spike    | 5-minute average fuel burn is over 1.5× the expected burn for that speed, for at least 2 minutes, while moving | over 1.8×       |
 | High fuel use | fuel per nautical mile for the whole trip is over 1.3× the vessel's median                                     | over 1.6×       |
 
-Short dips of up to a minute do not split one problem into two alerts. The key test checks that, for several seeds, **every planted problem raises exactly its alert and no trip raises any other**. The same seed always writes byte-identical files, and CI fails if the committed data does not match the generator.
+Short dips of up to a minute do not split one problem into two alerts. The key test checks that, for several seeds, **every planted problem raises exactly its alert and no trip raises any other**. The same seed always writes byte-identical files. The data itself is not kept in git: only the SHA-256 hash of every file is (`generator/data-manifest.json`), and CI fails if the generator no longer produces exactly those files. The deploy generates the data fresh and runs the same check.
 
 ## Running it
 
@@ -49,10 +49,10 @@ Requirements: Python 3.12 and Node.js 26 (pinned in `.nvmrc`).
 git clone https://github.com/Don0909/vessel-data-dashboard.git
 cd vessel-data-dashboard
 
-# Generator (optional: the data is already committed)
+# Generator
 cd generator
 python3 -m unittest
-python3 -m vessel_data --seed 42      # writes web/public/data
+python3 -m vessel_data --seed 42      # writes web/public/data (not kept in git)
 
 # Web app
 cd ../web
@@ -60,7 +60,9 @@ npm ci
 npm run dev                            # http://localhost:5173
 ```
 
-Other commands in `web/`: `npm run test`, `npm run lint`, `npm run format:check`, `npm run build`.
+Other commands in `web/`: `npm run data` (same as the generator line above), `npm run test`, `npm run lint`, `npm run format:check`, `npm run build`.
+
+If you change the generator on purpose, update the hashes with `python3 -m vessel_data --seed 42 --write-manifest data-manifest.json` and commit them.
 
 ## Tech stack
 

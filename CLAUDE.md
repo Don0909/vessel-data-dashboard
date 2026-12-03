@@ -10,8 +10,9 @@ Proyecto de portfolio para la candidatura a Hefring Marine (Product Engineer). T
 
 ## Comandos
 
-- generator/: `python3 -m unittest` y `python3 -m vessel_data --seed 42 --out ../web/public/data`
-- web/: npm run format, npm run lint, npm run test, npm run build
+- generator/: `python3 -m unittest` y `python3 -m vessel_data --seed 42` (escribe web/public/data, que no está en git)
+- Si el cambio del generador es a propósito: `python3 -m vessel_data --seed 42 --write-manifest data-manifest.json`
+- web/: npm run data, npm run format, npm run lint, npm run test, npm run build
 
 ## Reglas
 
@@ -19,6 +20,6 @@ Proyecto de portfolio para la candidatura a Hefring Marine (Product Engineer). T
 - Nunca datos personales reales, credenciales ni afirmaciones falsas; nada que imite a Hefring ni a otra empresa real
 - Colores solo con los tokens del tema (text-ink, bg-surface, etc.), nunca colores de Tailwind sueltos
 - Las alertas se calculan en Python (fuente de verdad); la web solo las muestra
-- Mismos datos con la misma semilla: regenerar no debe cambiar nada en git
+- Mismos datos con la misma semilla: los hashes de generator/data-manifest.json deben seguir cuadrando
 - Antes de dar algo por hecho: tests de Python, format, lint, test y build en verde
 - Un cambio por commit, con mensaje claro

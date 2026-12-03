@@ -26,10 +26,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest -v
-      - name: Committed data matches the generator
-        run: |
-          python -m vessel_data --seed 42
-          git diff --exit-code -- ../web/public/data
+      - name: Generated data matches the committed hashes
+        run: python -m vessel_data --seed 42 --out "$RUNNER_TEMP/data" --check-manifest data-manifest.json
 
   web:
     name: Web

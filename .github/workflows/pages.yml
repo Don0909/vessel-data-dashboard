@@ -29,6 +29,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # The data is not in git: generate it, and stop if it is not what the manifest promises.
+      - name: Generate the data
+        working-directory: generator
+        run: python -m vessel_data --seed 42 --check-manifest data-manifest.json
       - run: npm ci
       - run: npm run lint
       - run: npm run test
