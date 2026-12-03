@@ -165,7 +165,7 @@ function TripView({
             safe speed {formatNumber(trip.safeSpeedKn, 1)} kn
           </p>
           <Link
-            to={`/helm/${trip.id}`}
+            to={`/helm/${trip.id}?t=${shownS}`}
             className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-link hover:bg-surface-2"
           >
             Open the helm view

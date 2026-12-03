@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { DataError, useMeta, useTrip, useTrips, useVessels } from "../api/data";
 import { projectFlat, trackCoords } from "../components/map/geometry";
 import { PlaybackBar } from "../components/PlaybackBar";
@@ -82,11 +82,15 @@ function Helm({ detail, vesselName, maxSpeedKn, impactLimitG, intervalS }: HelmP
   const { trip, samples, alerts } = detail;
   const [day, setDay] = useState(false);
   const replay = useReplay(samples.t.length, intervalS);
+  const [params] = useSearchParams();
   useDocumentTitle(`Helm: ${vesselName} | Logn`);
 
-  // Starts like a live screen would, unless the user asked for less motion.
-  const { toggle } = replay;
+  // Opens at ?t= seconds if given, then runs like a live screen would, unless the
+  // user asked for less motion.
+  const { seek, toggle } = replay;
   useEffect(() => {
+    const at = Number(params.get("t"));
+    if (Number.isFinite(at) && at > 0) seek(at / intervalS);
     if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) toggle();
     // Once, when the helm opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
