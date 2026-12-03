@@ -221,6 +221,16 @@ def detect_high_fuel_use(
     ]
 
 
+# Alerts that already explain why a trip burned more fuel than usual.
+FUEL_EXPLAINED_BY = ("overspeed", "fuel_spike")
+
+
+def fuel_already_explained(alerts: list[Alert]) -> bool:
+    """One problem, one alert: a trip that ran too fast or had a fuel spike obviously used
+    more fuel per mile, so the whole-trip rule would only repeat the same news."""
+    return any(a.type in FUEL_EXPLAINED_BY for a in alerts)
+
+
 def detect_trip_alerts(samples: Samples, vessel: Vessel) -> list[Alert]:
     """All rules that only need this trip's readings, in time order."""
     alerts = (

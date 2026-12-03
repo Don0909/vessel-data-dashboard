@@ -5,6 +5,7 @@ from vessel_data.alerts import (
     detect_heavy_roll,
     detect_high_fuel_use,
     detect_overspeed,
+    fuel_already_explained,
     rolling_mean,
     runs,
 )
@@ -114,6 +115,12 @@ class HighFuelUseTest(unittest.TestCase):
         self.assertEqual((alerts[0].type, alerts[0].severity, alerts[0].peak), ("high_fuel_use", "warning", 1.4))
         self.assertEqual((alerts[0].start_s, alerts[0].end_s), (0, 9 * DT_S))
         self.assertEqual(detect_high_fuel_use(17.0, 10.0, samples)[0].severity, "critical")
+
+    def test_not_repeated_when_another_alert_already_explains_the_fuel(self):
+        samples = make_samples([18] * 5 + [25] * 4)
+        self.assertTrue(fuel_already_explained(detect_overspeed(samples, KRIA)))
+        self.assertFalse(fuel_already_explained(detect_heavy_roll(make_samples([10] * 4, roll=[0, 26, 24, 0]))))
+        self.assertFalse(fuel_already_explained([]))
 
 
 if __name__ == "__main__":

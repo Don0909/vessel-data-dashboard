@@ -16,15 +16,20 @@ A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland.
 
 ## How the data is made
 
-`generator/` is plain Python 3.12 with no dependencies. For seed 42 it writes 36 trips for three vessels in November 2026:
+`generator/` is plain Python 3.12 with no dependencies. For seed 42 it writes 430 trips for eight vessels in November 2026:
 
-| Vessel  | Type                | Route                                 | Cruise / max speed |
-| ------- | ------------------- | ------------------------------------- | ------------------ |
-| Kría    | Passenger boat      | Reykjavík ⇄ Akranes                   | 18 / 22 kn         |
-| Hafdís  | Whale watching boat | Loop in Faxaflói, slow while watching | 10 / 14 kn         |
-| Sólveig | Fishing vessel      | Keflavík to the grounds off Garðskagi | 9 / 11 kn          |
+| Vessel  | Type                  | Timetable                                       | Cruise / max speed |
+| ------- | --------------------- | ----------------------------------------------- | ------------------ |
+| Kría    | Passenger boat        | Reykjavík ⇄ Akranes, three round trips a day    | 18 / 22 kn         |
+| Hafdís  | Whale watching boat   | Loop in Faxaflói twice a day                    | 10 / 14 kn         |
+| Súla    | Whale watching boat   | Longer loop in outer Faxaflói once a day        | 11 / 15 kn         |
+| Lundi   | Rigid inflatable boat | Fast tour round the islands, three times a day  | 24 / 30 kn         |
+| Teista  | Harbour workboat      | Buoy work off Reykjavík, twice a day on weekdays | 8 / 10 kn          |
+| Sólveig | Fishing vessel        | Keflavík to the grounds off Garðskagi           | 9 / 11 kn          |
+| Skarfur | Fishing vessel        | Keflavík to the grounds west of Garðskagi       | 8.5 / 10.5 kn      |
+| Mávur   | Fishing vessel        | Akranes to the grounds off Akranes              | 9 / 11 kn          |
 
-1. **Schedule.** Each day gets a sea state (calm, moderate or rough). Trips are placed on random days and times.
+1. **Schedule.** Each day gets a sea state (calm, moderate or rough). Tours and fishing boats stay in port on rough days, and fishing boats take some days off; the ferry and the workboat go out in any weather.
 2. **Simulation.** Every 30 seconds the boat moves along hand-drawn waypoints at a speed that follows the leg's target, slows down inside the harbours and is limited by how fast it can accelerate. The track drifts a little sideways so no two trips are identical.
 3. **Derived readings.** Fuel burn follows a reference curve (idle + k × speed³) with noise; engine RPM follows speed; roll and pitch depend on the sea state.
 4. **Planted problems.** Some trips get one problem on purpose: an overspeed stretch, a fuel spike, a few minutes of heavy roll, or a fouled hull that burns more fuel for the whole trip.
@@ -37,7 +42,7 @@ A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland.
 | Overspeed     | speed is over the vessel's maximum for at least 2 minutes                                                      | over max + 2 kn |
 | Heavy roll    | roll is over ±20° for at least 1 minute                                                                        | over 25°        |
 | Fuel spike    | 5-minute average fuel burn is over 1.5× the expected burn for that speed, for at least 2 minutes, while moving | over 1.8×       |
-| High fuel use | fuel per nautical mile for the whole trip is over 1.3× the vessel's median                                     | over 1.6×       |
+| High fuel use | fuel per nautical mile for the whole trip is over 1.3× the vessel's median, unless an overspeed or fuel spike already explains it | over 1.6×       |
 
 Short dips of up to a minute do not split one problem into two alerts. The key test checks that, for several seeds, **every planted problem raises exactly its alert and no trip raises any other**. The same seed always writes byte-identical files. The data itself is not kept in git: only the SHA-256 hash of every file is (`generator/data-manifest.json`), and CI fails if the generator no longer produces exactly those files. The deploy generates the data fresh and runs the same check.
 

@@ -3,8 +3,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from datetime import timedelta
+
 from vessel_data.export import build, write_dataset
+from vessel_data.fleet import VESSELS
 from vessel_data.schedule import plan_month
+from vessel_data.simulate import DT_S, estimated_steps
 
 # Which alert each planted problem must raise.
 EXPECTED_ALERT = {
@@ -18,14 +22,24 @@ EXPECTED_ALERT = {
 class PlanTest(unittest.TestCase):
     def test_a_month_of_trips(self):
         trips = plan_month(42)
-        self.assertTrue(30 <= len(trips) <= 50)
+        self.assertTrue(350 <= len(trips) <= 550, len(trips))
         self.assertEqual(len({t.id for t in trips}), len(trips))
+        self.assertEqual({t.vessel.id for t in trips}, set(VESSELS))
 
-    def test_ferry_returns_after_it_arrives(self):
+    def test_ferry_alternates_and_never_leaves_before_it_arrives(self):
         trips = plan_month(42)
-        for outbound in (t for t in trips if t.route.id == "rvk-akr"):
-            back = next(t for t in trips if t.route.id == "akr-rvk" and t.departure.date() == outbound.departure.date())
-            self.assertGreater(back.departure, outbound.departure)
+        ferry = [t for t in trips if t.vessel.id == "kria"]
+        for day in {t.departure.date() for t in ferry}:
+            today = [t for t in ferry if t.departure.date() == day]
+            self.assertEqual([t.route.id for t in today], ["rvk-akr", "akr-rvk"] * 3, day)
+            for before, after in zip(today, today[1:]):
+                crossing = timedelta(seconds=estimated_steps(before.vessel, before.route) * DT_S)
+                self.assertGreater(after.departure, before.departure + crossing, after.id)
+
+    def test_tours_and_fishing_stay_in_port_on_rough_days(self):
+        for trip in plan_month(42):
+            if trip.sea.name == "rough":
+                self.assertIn(trip.vessel.id, ("kria", "teista"), trip.id)
 
     def test_at_most_one_problem_per_trip(self):
         self.assertTrue(all(len(t.anomalies) <= 1 for t in plan_month(42)))

@@ -16,14 +16,42 @@ from .simulate import SEA_STATES, Anomaly, SeaState, estimated_steps
 PERIOD_START = datetime(2026, 11, 1, tzinfo=timezone.utc)
 PERIOD_DAYS = 30
 
-FERRY_DAYS = 6  # two trips each: out and back
-WHALE_DAYS = 14
-FISHING_DAYS = 10
 
-OVERSPEED_TRIPS = 4
-FUEL_SPIKE_TRIPS = 5
-HEAVY_ROLL_TRIPS = 4
-HULL_FOULING_TRIPS = 2
+@dataclass(frozen=True)
+class Service:
+    """A vessel's timetable: which route, at what times, and when it stays in port.
+
+    Tours and fishing stay in port on rough days; the ferry and the workboat go
+    out in any weather. Fishing boats also take some days off (`chance` < 1).
+    """
+
+    vessel_id: str
+    route_id: str
+    times: tuple[tuple[int, int], ...]  # (hour, minute) in UTC, which is Iceland's time
+    rough_days: bool = False
+    weekdays_only: bool = False
+    chance: float = 1.0
+    jitter_min: int = 10
+
+
+FERRY_TIMES = ((7, 30), (12, 0), (16, 30))
+FERRY_RETURN_AFTER_MIN = 75  # the crossing takes about 40 minutes
+
+SERVICES = (
+    Service("hafdis", "rvk-whales", ((9, 0), (13, 0))),
+    Service("sula", "rvk-whales-north", ((10, 30),)),
+    Service("lundi", "rvk-islands", ((11, 0), (13, 30), (15, 30))),
+    Service("teista", "rvk-harbour-work", ((8, 30), (13, 0)), rough_days=True, weekdays_only=True),
+    Service("solveig", "kef-fishing", ((5, 30),), chance=0.85, jitter_min=20),
+    Service("skarfur", "kef-fishing-west", ((5, 0),), chance=0.85, jitter_min=20),
+    Service("mavur", "akr-fishing", ((6, 0),), chance=0.85, jitter_min=20),
+)
+
+OVERSPEED_VESSELS = ("kria", "hafdis", "sula", "lundi")
+OVERSPEED_TRIPS = 12
+FUEL_SPIKE_TRIPS = 14
+HEAVY_ROLL_TRIPS = 10
+HULL_FOULING_TRIPS = 6
 
 
 @dataclass
@@ -34,10 +62,6 @@ class TripPlan:
     departure: datetime
     sea: SeaState
     anomalies: list[Anomaly] = field(default_factory=list)
-
-
-def _days(rng: random.Random, count: int) -> list[int]:
-    return sorted(rng.sample(range(PERIOD_DAYS), count))
 
 
 def _at(day: int, hour: int, minute: int, jitter_min: int, rng: random.Random) -> datetime:
@@ -59,16 +83,25 @@ def plan_month(seed: int) -> list[TripPlan]:
         trip_id = f"{departure:%Y%m%d}-{vessel_id}-{number + 1}"
         trips.append(TripPlan(trip_id, VESSELS[vessel_id], ROUTES[route_id], departure, weather[day]))
 
-    for day in _days(rng, FERRY_DAYS):
-        add("kria", "rvk-akr", day, _at(day, 8, 0, 10, rng))
-        add("kria", "akr-rvk", day, _at(day, 9, 15, 10, rng))
-    for day in _days(rng, WHALE_DAYS):
-        hour = rng.choice((10, 13))
-        add("hafdis", "rvk-whales", day, _at(day, hour, 0, 10, rng))
-    for day in _days(rng, FISHING_DAYS):
-        add("solveig", "kef-fishing", day, _at(day, 5, 30, 20, rng))
+    for day in range(PERIOD_DAYS):
+        # The ferry crosses three times a day and comes back each time, whatever the weather.
+        for hour, minute in FERRY_TIMES:
+            out = _at(day, hour, minute, 5, rng)
+            add("kria", "rvk-akr", day, out)
+            add("kria", "akr-rvk", day, out + timedelta(minutes=FERRY_RETURN_AFTER_MIN))
 
-    trips.sort(key=lambda t: t.departure)
+        weekday = (PERIOD_START + timedelta(days=day)).weekday() < 5
+        for service in SERVICES:
+            if weather[day].name == "rough" and not service.rough_days:
+                continue
+            if service.weekdays_only and not weekday:
+                continue
+            if rng.random() >= service.chance:
+                continue
+            for hour, minute in service.times:
+                add(service.vessel_id, service.route_id, day, _at(day, hour, minute, service.jitter_min, rng))
+
+    trips.sort(key=lambda t: (t.departure, t.id))
     _plant_anomalies(trips, rng)
     return trips
 
@@ -83,7 +116,7 @@ def _plant_anomalies(trips: list[TripPlan], rng: random.Random) -> None:
             free.remove(trip)
         return chosen
 
-    for trip in pick(OVERSPEED_TRIPS, lambda t: t.vessel.id in ("kria", "hafdis")):
+    for trip in pick(OVERSPEED_TRIPS, lambda t: t.vessel.id in OVERSPEED_VESSELS):
         steps = estimated_steps(trip.vessel, trip.route)
         trip.anomalies.append(
             Anomaly(

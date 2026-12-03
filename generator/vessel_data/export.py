@@ -7,7 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from . import alerts as rules
-from .alerts import Alert, detect_high_fuel_use, detect_trip_alerts
+from .alerts import Alert, detect_high_fuel_use, detect_trip_alerts, fuel_already_explained
 from .fleet import VESSELS
 from .geo import haversine_nm
 from .schedule import PERIOD_DAYS, PERIOD_START, TripPlan, plan_month, trip_rng
@@ -62,6 +62,8 @@ def build(seed: int) -> list[TripResult]:
             continue
         median = statistics.median(r.fuel_per_nm for r in own)
         for result in own:
+            if fuel_already_explained(result.alerts):
+                continue
             result.alerts += detect_high_fuel_use(result.fuel_per_nm, median, result.samples)
     return results
 

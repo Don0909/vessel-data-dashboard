@@ -13,7 +13,17 @@ from vessel_data.simulate import (
     simulate_trip,
 )
 
-CASES = (("kria", "rvk-akr"), ("kria", "akr-rvk"), ("hafdis", "rvk-whales"), ("solveig", "kef-fishing"))
+CASES = (
+    ("kria", "rvk-akr"),
+    ("kria", "akr-rvk"),
+    ("hafdis", "rvk-whales"),
+    ("sula", "rvk-whales-north"),
+    ("lundi", "rvk-islands"),
+    ("teista", "rvk-harbour-work"),
+    ("solveig", "kef-fishing"),
+    ("skarfur", "kef-fishing-west"),
+    ("mavur", "akr-fishing"),
+)
 
 
 def run(vessel_id="kria", route_id="rvk-akr", sea="moderate", anomalies=(), seed=1):
