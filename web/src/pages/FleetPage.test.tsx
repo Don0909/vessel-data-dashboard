@@ -42,7 +42,10 @@ const wearing: VesselMaintenance[] = [
   {
     vesselId: "hafdis",
     baselineEfficiency: 1.01,
-    daily: [{ date: "2026-11-18", ratio: 1.08 }],
+    daily: [
+      { date: "2026-11-02", ratio: 1 },
+      { date: "2026-11-18", ratio: 1.08 },
+    ],
     alert: {
       type: "efficiency_trend",
       severity: "warning",
@@ -153,6 +156,12 @@ describe("FleetPage", () => {
     expect(within(section).getByText("Hafdís: check hull and propeller")).toBeInTheDocument();
     expect(within(section).getByText("Over the limit since Mon 23 Nov")).toBeInTheDocument();
     expect(within(section).getByText("Warning")).toBeInTheDocument();
+
+    const row = within(screen.getByRole("table")).getByRole("row", { name: /Hafdís/ });
+    expect(within(row).getByText("Check hull")).toBeInTheDocument();
+    expect(
+      within(row).getByRole("img", { name: /Hafdís: fuel efficiency \+8.0 %/ }),
+    ).toBeInTheDocument();
   });
 
   it("offers to retry when the data cannot be loaded", async () => {

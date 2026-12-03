@@ -10,7 +10,7 @@ const styles: Record<Severity, string> = {
 export function SeverityBadge({ severity, children }: { severity: Severity; children?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${styles[severity]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold ${styles[severity]}`}
     >
       <SeverityIcon severity={severity} />
       {children ?? severityLabel[severity]}

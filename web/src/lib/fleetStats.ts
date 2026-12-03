@@ -15,6 +15,8 @@ export interface Totals {
   critical: number;
   warning: number;
   tripsWithAlerts: number;
+  /** Readings at or over the impact limit. */
+  hardHits: number;
 }
 
 export function totals(trips: TripSummary[]): Totals {
@@ -28,8 +30,18 @@ export function totals(trips: TripSummary[]): Totals {
       warning: sum.warning + trip.alertCount.warning,
       tripsWithAlerts:
         sum.tripsWithAlerts + (trip.alertCount.critical + trip.alertCount.warning > 0 ? 1 : 0),
+      hardHits: sum.hardHits + trip.impactsOverLimit,
     }),
-    { trips: 0, distanceNm: 0, fuelL: 0, hours: 0, critical: 0, warning: 0, tripsWithAlerts: 0 },
+    {
+      trips: 0,
+      distanceNm: 0,
+      fuelL: 0,
+      hours: 0,
+      critical: 0,
+      warning: 0,
+      tripsWithAlerts: 0,
+      hardHits: 0,
+    },
   );
 }
 

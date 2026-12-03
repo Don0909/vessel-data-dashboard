@@ -20,7 +20,10 @@ export function applyTheme(map: MapLibreMap) {
   const label = token("muted");
   for (const layer of map.getStyle().layers ?? []) {
     const id = layer.id;
-    if (layer.type === "background") {
+    if (id.startsWith("boundary")) {
+      // Country and maritime borders only add stray lines across the bay.
+      map.setLayoutProperty(id, "visibility", "none");
+    } else if (layer.type === "background") {
       map.setPaintProperty(id, "background-color", land);
     } else if (layer.type === "fill") {
       const isWater = id.startsWith("water");
@@ -78,8 +81,4 @@ export function supportsWebGL(): boolean {
 
 export function prefersReducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-}
-
-export function isTouch(): boolean {
-  return window.matchMedia?.("(pointer: coarse)").matches ?? false;
 }

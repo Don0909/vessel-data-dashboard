@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Bounds } from "./geometry";
-import { addTerrain, applyTheme, BASE_STYLE, isTouch } from "./mapTheme";
+import { addTerrain, applyTheme, BASE_STYLE } from "./mapTheme";
 
 setWorkerUrl(workerUrl);
 
@@ -38,8 +38,9 @@ export function useMapLibre(container: RefObject<HTMLDivElement | null>, options
       bearing,
       maxPitch: 70,
       attributionControl: { compact: true },
-      // On phones one finger scrolls the page; two fingers move the map.
-      cooperativeGestures: isTouch(),
+      // The page scrolls past the map: the wheel zooms only with Ctrl (or ⌘), and on
+      // phones one finger scrolls the page while two fingers move the map.
+      cooperativeGestures: true,
     });
     instance.on("load", () => {
       // Credits stay one click away instead of covering the bottom of a small map.
@@ -49,8 +50,11 @@ export function useMapLibre(container: RefObject<HTMLDivElement | null>, options
       applyTheme(instance);
       addTerrain(instance, exaggeration);
       // Frame the bounds from above, then tilt the camera: fitting does not keep a tilt.
+      // A tilted camera shows more sea at the top, so it can come a little closer.
       const camera = instance.cameraForBounds(bounds, { padding, bearing });
-      if (camera) instance.jumpTo({ ...camera, pitch, bearing });
+      if (camera) {
+        instance.jumpTo({ ...camera, zoom: (camera.zoom ?? 0) + pitch / 120, pitch, bearing });
+      }
       setMap(instance);
     });
     return () => {
