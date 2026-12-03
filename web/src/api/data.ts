@@ -7,6 +7,7 @@ import type {
   TripSummary,
   Vessel,
   VesselMaintenance,
+  Weekly,
 } from "../types/data";
 
 export class DataError extends Error {
@@ -64,6 +65,10 @@ export function useMaintenance() {
     queryKey: ["maintenance"],
     queryFn: () => fetchData<VesselMaintenance[]>("maintenance.json"),
   });
+}
+
+export function useWeekly() {
+  return useQuery({ queryKey: ["weekly"], queryFn: () => fetchData<Weekly>("weekly.json") });
 }
 
 export function useAlerts() {

@@ -73,21 +73,24 @@ export function statsByVessel(vessels: Vessel[], trips: TripSummary[]): VesselSt
 
 export interface EfficiencyPoint {
   trip: TripSummary;
-  /** Fuel per mile divided by the vessel's median: 1 is a usual trip. */
+  /** Efficiency divided by the vessel's median efficiency: 1 is a usual trip. */
   ratio: number;
 }
 
-/** Each trip's fuel use compared with what is normal for its own vessel. */
+/**
+ * Each trip's fuel use compared with what is normal for its own vessel, with speed taken
+ * out: efficiency is fuel burned against what the boat should need at the speeds sailed.
+ */
 export function efficiencyByVessel(
   vessels: Vessel[],
   trips: TripSummary[],
 ): { vessel: Vessel; points: EfficiencyPoint[] }[] {
   return vessels.map((vessel) => {
     const own = trips.filter((t) => t.vesselId === vessel.id);
-    const typical = median(own.map((t) => t.fuelPerNm));
+    const typical = median(own.map((t) => t.efficiency));
     return {
       vessel,
-      points: own.map((trip) => ({ trip, ratio: typical > 0 ? trip.fuelPerNm / typical : 0 })),
+      points: own.map((trip) => ({ trip, ratio: typical > 0 ? trip.efficiency / typical : 0 })),
     };
   });
 }

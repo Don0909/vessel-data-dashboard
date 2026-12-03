@@ -43,7 +43,7 @@ describe("statsByVessel", () => {
 describe("efficiencyByVessel", () => {
   it("compares each trip with its own vessel's median", () => {
     const [kria] = efficiencyByVessel(vessels, trips);
-    // Kría median of 15 and 11 is 13.
-    expect(kria.points.map((p) => p.ratio)).toEqual([15 / 13, 11 / 13]);
+    // Kría: the median of 1.4 and 1.0 is 1.2.
+    expect(kria.points.map((p) => p.ratio)).toEqual([1.4 / 1.2, 1.0 / 1.2]);
   });
 });

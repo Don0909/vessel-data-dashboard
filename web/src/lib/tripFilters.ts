@@ -42,16 +42,16 @@ export function tripFiltersToParams(filters: TripFilters): URLSearchParams {
   return params;
 }
 
-/** Fuel per mile compared with the median of the same vessel: 1 is a usual trip. */
+/** Efficiency compared with the median of the same vessel: 1 is a usual trip. */
 function fuelVsUsual(trips: TripSummary[]): Map<string, number> {
   const medians = new Map<string, number>();
   for (const vesselId of new Set(trips.map((t) => t.vesselId))) {
     medians.set(
       vesselId,
-      median(trips.filter((t) => t.vesselId === vesselId).map((t) => t.fuelPerNm)),
+      median(trips.filter((t) => t.vesselId === vesselId).map((t) => t.efficiency)),
     );
   }
-  return new Map(trips.map((t) => [t.id, t.fuelPerNm / (medians.get(t.vesselId) || 1)]));
+  return new Map(trips.map((t) => [t.id, t.efficiency / (medians.get(t.vesselId) || 1)]));
 }
 
 const newestFirst = (a: TripSummary, b: TripSummary) => b.departure.localeCompare(a.departure);

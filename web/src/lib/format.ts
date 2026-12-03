@@ -21,6 +21,18 @@ const timeOnly = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
+const dayMonth = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** "1–7 Nov" for two dates (YYYY-MM-DD) in the same month. */
+export function formatDayRange(start: string, end: string): string {
+  const first = new Date(`${start}T00:00:00Z`).getUTCDate();
+  return `${first}–${dayMonth.format(new Date(`${end}T00:00:00Z`))}`;
+}
+
 export function formatDateTime(iso: string): string {
   return dateTime.format(new Date(iso));
 }

@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { trips, vessels } from "../test/fixtures";
-import type { DatasetMeta, VesselMaintenance } from "../types/data";
+import type { DatasetMeta, VesselMaintenance, Weekly } from "../types/data";
 import { FleetPage } from "./FleetPage";
 
 const meta: DatasetMeta = {
@@ -56,6 +56,43 @@ const wearing: VesselMaintenance[] = [
     },
   },
 ];
+
+const week = (trips: number, overSafePct: number | null, hardHits: number) => ({
+  trips,
+  overSafePct,
+  hardHits,
+});
+
+const weekly: Weekly = {
+  weeks: [
+    { number: 1, start: "2026-11-01", end: "2026-11-07", days: 7 },
+    { number: 2, start: "2026-11-08", end: "2026-11-14", days: 7 },
+    { number: 3, start: "2026-11-15", end: "2026-11-21", days: 7 },
+    { number: 4, start: "2026-11-22", end: "2026-11-30", days: 9 },
+  ],
+  fleet: [week(20, 6, 9), week(21, 4, 4), week(19, 0.5, 0), week(25, 0.4, 1)],
+  vessels: [
+    {
+      vesselId: "kria",
+      weeks: [week(10, 12.1, 9), week(11, 8, 4), week(9, 1, 0), week(12, 0.8, 1)],
+    },
+    {
+      vesselId: "hafdis",
+      weeks: [week(10, 0, 0), week(10, 0, 0), week(10, 0, 0), week(0, null, 0)],
+    },
+  ],
+  findings: [
+    {
+      vesselId: "kria",
+      overSafePctBefore: 10,
+      overSafePctAfter: 0.9,
+      hardHitsBefore: 13,
+      hardHitsAfter: 1,
+      message:
+        "Kría spent 10% of its time under way above the safe speed in weeks 1–2 and 0.9% in weeks 3–4.",
+    },
+  ],
+};
 
 function serve(files: Record<string, unknown>) {
   vi.stubGlobal(
@@ -124,12 +161,37 @@ describe("FleetPage", () => {
     });
     renderPage();
 
-    const chart = await screen.findByRole("group", { name: /fuel per nautical mile/i });
+    const chart = await screen.findByRole("group", { name: /fuel burned on each trip/i });
     expect(within(chart).getAllByRole("link")).toHaveLength(trips.length);
-    // Kría: 15 L/nm against a median of 13 is +15%, under the +30% alert line.
+    // Kría: efficiency 1.4 against a median of 1.2 is +17%, under the +30% alert line.
     expect(
-      within(chart).getByRole("link", { name: /Kría, Wed 4 Nov: 15.0 litres.*\+15%/ }),
+      within(chart).getByRole("link", { name: /Kría, Wed 4 Nov: \+17% fuel.*15.0 litres/ }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the week-by-week numbers and what changed", async () => {
+    serve({
+      "vessels.json": vessels,
+      "trips.json": trips,
+      "meta.json": meta,
+      "maintenance.json": healthy,
+      "weekly.json": weekly,
+    });
+    renderPage();
+    const section = await screen.findByRole("region", { name: "Week by week" });
+    expect(within(section).getByText("Kría is sailing more safely")).toBeInTheDocument();
+    expect(within(section).getByRole("link", { name: "See Kría's trips" })).toHaveAttribute(
+      "href",
+      "/trips?vessel=kria",
+    );
+    const table = within(section).getByRole("table");
+    expect(within(table).getByText("22–30 Nov (9 days)")).toBeInTheDocument();
+    const kria = within(table).getByRole("row", { name: /^Kría/ });
+    expect(within(kria).getByText("12.1 %")).toBeInTheDocument();
+    expect(within(kria).getByText("9 hard hits")).toBeInTheDocument();
+    const hafdis = within(table).getByRole("row", { name: /^Hafdís/ });
+    expect(within(hafdis).getByText("No trips")).toBeInTheDocument();
+    expect(within(table).getByRole("row", { name: /^Whole fleet/ })).toBeInTheDocument();
   });
 
   it("says when every vessel burns fuel as usual", async () => {
