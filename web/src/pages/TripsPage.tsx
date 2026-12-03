@@ -22,7 +22,7 @@ const fieldClass =
   "rounded-lg border border-field-line bg-canvas px-3 py-2 text-sm text-ink focus-visible:outline-2";
 
 export function TripsPage() {
-  useDocumentTitle("Trips | Vessel Data Dashboard");
+  useDocumentTitle("Trips | Logn");
   const vesselsQuery = useVessels();
   const tripsQuery = useTrips();
   const [searchParams, setSearchParams] = useSearchParams();

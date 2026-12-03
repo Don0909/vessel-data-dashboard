@@ -12,7 +12,7 @@ import { formatDate, formatDateTime, formatNumber } from "../lib/format";
 const RECENT_ALERTS = 6;
 
 export function FleetPage() {
-  useDocumentTitle("Fleet | Vessel Data Dashboard");
+  useDocumentTitle("Fleet | Logn");
   const vesselsQuery = useVessels();
   const tripsQuery = useTrips();
   const metaQuery = useMeta();

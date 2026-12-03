@@ -8,7 +8,7 @@ interface NotFoundPageProps {
 export function NotFoundPage({
   message = "The page you are looking for does not exist.",
 }: NotFoundPageProps) {
-  useDocumentTitle("Not found | Vessel Data Dashboard");
+  useDocumentTitle("Not found | Logn");
 
   return (
     <section className="py-16 text-center">

@@ -79,7 +79,7 @@ function TripView({
   const { trip, samples, alerts } = detail;
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
-  useDocumentTitle(`${vesselName}, ${formatDate(trip.departure)} | Vessel Data Dashboard`);
+  useDocumentTitle(`${vesselName}, ${formatDate(trip.departure)} | Logn`);
 
   const windowed = useMemo(() => alerts.filter(isWindowed), [alerts]);
   const highlightsFor = (series: AlertSeries): Highlight[] =>
