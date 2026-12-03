@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Link } from "react-router";
 import {
+  useAlerts,
   useFleetTracks,
   useMaintenance,
   useMeta,
@@ -11,6 +12,7 @@ import {
 import { EfficiencyChart } from "../components/EfficiencyChart";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { Sparkline } from "../components/Sparkline";
+import { StartHere } from "../components/StartHere";
 import { StatTile } from "../components/StatTile";
 import { WeeklySection } from "../components/WeeklySection";
 import { EmptyMessage, ErrorMessage, LoadingMessage } from "../components/StatusMessage";
@@ -18,6 +20,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { alertLabel } from "../lib/alerts";
 import { efficiencyByVessel, hasAlerts, statsByVessel, totals } from "../lib/fleetStats";
 import { formatDate, formatDateTime, formatNumber } from "../lib/format";
+import { tourStops } from "../lib/tour";
 
 const RECENT_ALERTS = 6;
 
@@ -38,6 +41,7 @@ export function FleetPage() {
   // The map has its own loading state: the page does not wait for it.
   const fleetQuery = useFleetTracks();
   const weeklyQuery = useWeekly();
+  const alertsQuery = useAlerts();
 
   const failed = [vesselsQuery, tripsQuery, metaQuery, maintenanceQuery].find((q) => q.isError);
   if (failed) {
@@ -103,6 +107,12 @@ export function FleetPage() {
           />
         </dl>
       </section>
+
+      {alertsQuery.data && (
+        <StartHere
+          stops={tourStops(alertsQuery.data, maintenanceQuery.data, weeklyQuery.data, vessels)}
+        />
+      )}
 
       <section aria-labelledby="map-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
