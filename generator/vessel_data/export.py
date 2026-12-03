@@ -10,7 +10,7 @@ from . import alerts as rules
 from . import maintenance
 from .alerts import Alert, detect_high_fuel_use, detect_trip_alerts, fuel_already_explained
 from .fleet import VESSELS
-from .geo import haversine_nm
+from .geo import bearing_deg, haversine_nm
 from .schedule import PERIOD_DAYS, PERIOD_START, TripPlan, plan_month, trip_rng
 from .simulate import DT_S, SEA_STATES, Samples, safe_speed_kn, simulate_trip
 
@@ -122,6 +122,24 @@ def maintenance_json(found: dict[str, maintenance.VesselTrend]) -> list[dict]:
     return items
 
 
+def headings(samples: Samples) -> list[int]:
+    """Course over ground at each reading, from the track: towards the next position.
+
+    The last reading (tied up) keeps the course it arrived on, and a reading that did
+    not move keeps the course before it (or after it, at the start).
+    """
+    points = list(zip(samples.lat, samples.lon))
+    found: list[int | None] = [
+        round(bearing_deg(a, b)) % 360 if haversine_nm(a, b) > 1e-4 else None for a, b in zip(points, points[1:])
+    ]
+    first = next((h for h in found if h is not None), 0)
+    result, last = [], first
+    for h in found:
+        last = h if h is not None else last
+        result.append(last)
+    return result + result[-1:]
+
+
 def summary(result: TripResult) -> dict:
     plan, samples = result.plan, result.samples
     duration_s = samples.t[-1]
@@ -143,6 +161,8 @@ def summary(result: TripResult) -> dict:
         "fuelPerNm": round(result.fuel_per_nm, 2),
         "seaState": plan.sea.name,
         "safeSpeedKn": safe_speed_kn(plan.vessel, plan.sea),
+        "maxImpactG": max(samples.impact_g),
+        "impactsOverLimit": sum(1 for g in samples.impact_g if g >= rules.IMPACT_LIMIT_G),
         "alertCount": {
             "warning": severities.count("warning"),
             "critical": severities.count("critical"),
@@ -165,9 +185,43 @@ def detail(result: TripResult) -> dict:
             "pitchDeg": s.pitch_deg,
             "rollDeg": s.roll_deg,
             "impactG": s.impact_g,
+            "headingDeg": headings(s),
         },
         "alerts": [a.to_json(result.plan.id, i, result.plan.departure) for i, a in enumerate(result.alerts)],
     }
+
+
+TRACK_EVERY_STEPS = 10  # one point every 5 minutes is plenty for a whole-month map
+
+
+def fleet_tracks(results: list[TripResult]) -> dict:
+    """Every trip's track, thinned out, and every hard hit, for the fleet map."""
+    tracks, impacts = [], []
+    for r in results:
+        s = r.samples
+        keep = list(range(0, len(s), TRACK_EVERY_STEPS))
+        if keep[-1] != len(s) - 1:
+            keep.append(len(s) - 1)
+        tracks.append(
+            {
+                "tripId": r.plan.id,
+                "vesselId": r.plan.vessel.id,
+                "coords": [[round(s.lon[i], 4), round(s.lat[i], 4)] for i in keep],
+            }
+        )
+        for i, g in enumerate(s.impact_g):
+            if g >= rules.IMPACT_LIMIT_G:
+                impacts.append(
+                    {
+                        "tripId": r.plan.id,
+                        "vesselId": r.plan.vessel.id,
+                        "lon": round(s.lon[i], 4),
+                        "lat": round(s.lat[i], 4),
+                        "g": g,
+                        "t": s.t[i],
+                    }
+                )
+    return {"tracks": tracks, "impacts": impacts}
 
 
 def meta(seed: int) -> dict:
@@ -216,6 +270,7 @@ def write_dataset(seed: int, out: Path) -> list[TripResult]:
     newest_first = sorted(results, key=lambda r: r.plan.departure, reverse=True)
     _write(out / "trips.json", [summary(r) for r in newest_first], pretty=True)
     _write(out / "maintenance.json", maintenance_json(trends(results)), pretty=True)
+    _write(out / "fleet-tracks.json", fleet_tracks(results), pretty=False)
     for result in results:
         _write(trips_dir / f"{result.plan.id}.json", detail(result), pretty=False)
     return results

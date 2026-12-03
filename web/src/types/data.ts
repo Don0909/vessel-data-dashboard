@@ -31,6 +31,9 @@ export interface TripSummary {
   seaState: SeaState;
   /** Speed guidance for this vessel in this trip's seas. */
   safeSpeedKn: number;
+  maxImpactG: number;
+  /** Readings at or over the impact limit. */
+  impactsOverLimit: number;
   alertCount: Record<Severity, number>;
   alerts: { type: AlertType; severity: Severity }[];
 }
@@ -60,12 +63,20 @@ export interface TripSamples {
   rollDeg: number[];
   /** Peak vertical acceleration in each 30-second window, in g. */
   impactG: number[];
+  /** Course over ground, 0 = north. */
+  headingDeg: number[];
 }
 
 export interface TripDetail {
   trip: TripSummary;
   samples: TripSamples;
   alerts: TripAlert[];
+}
+
+/** fleet-tracks.json: every trip's track (a point every 5 minutes) and every hard hit. */
+export interface FleetTracks {
+  tracks: { tripId: string; vesselId: string; coords: [number, number][] }[];
+  impacts: { tripId: string; vesselId: string; lon: number; lat: number; g: number; t: number }[];
 }
 
 /** One vessel in maintenance.json: its fuel efficiency trend and, if it needs a check, why. */

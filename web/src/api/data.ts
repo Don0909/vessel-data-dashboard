@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type {
   DatasetMeta,
+  FleetTracks,
   TripDetail,
   TripSummary,
   Vessel,
@@ -61,6 +62,13 @@ export function useMaintenance() {
   return useQuery({
     queryKey: ["maintenance"],
     queryFn: () => fetchData<VesselMaintenance[]>("maintenance.json"),
+  });
+}
+
+export function useFleetTracks() {
+  return useQuery({
+    queryKey: ["fleet-tracks"],
+    queryFn: () => fetchData<FleetTracks>("fleet-tracks.json"),
   });
 }
 

@@ -1,6 +1,14 @@
 import unittest
 
-from vessel_data.geo import haversine_nm, interpolate, leg_lengths_nm, offset_sideways
+from vessel_data.geo import bearing_deg, haversine_nm, interpolate, leg_lengths_nm, offset_sideways
+
+
+class BearingTest(unittest.TestCase):
+    def test_compass_directions(self):
+        self.assertAlmostEqual(bearing_deg((64.0, -22.0), (64.1, -22.0)), 0.0, delta=0.01)
+        self.assertAlmostEqual(bearing_deg((64.0, -22.0), (64.0, -21.9)), 90.0, delta=0.1)
+        self.assertAlmostEqual(bearing_deg((64.1, -22.0), (64.0, -22.0)), 180.0, delta=0.01)
+        self.assertAlmostEqual(bearing_deg((64.0, -21.9), (64.0, -22.0)), 270.0, delta=0.1)
 
 
 class HaversineTest(unittest.TestCase):

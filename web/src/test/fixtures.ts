@@ -37,6 +37,8 @@ export function makeTrip(overrides: Partial<TripSummary> = {}): TripSummary {
     fuelPerNm: 11,
     seaState: "calm",
     safeSpeedKn: 21.5,
+    maxImpactG: 1.2,
+    impactsOverLimit: 0,
     alertCount: { warning: 0, critical: 0 },
     alerts: [],
     ...overrides,
@@ -101,6 +103,7 @@ export function makeDetail(): TripDetail {
       pitchDeg: [0, 1, -1, 2, 0, 0],
       rollDeg: [0, 2, -3, 4, -2, 0],
       impactG: [0, 0.3, 0.8, 1.2, 0.7, 0],
+      headingDeg: [0, 0, 0, 0, 0, 0],
     },
     alerts: [
       {

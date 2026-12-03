@@ -18,6 +18,15 @@ def haversine_nm(a: Point, b: Point) -> float:
     return 2 * EARTH_RADIUS_NM * math.asin(math.sqrt(h))
 
 
+def bearing_deg(a: Point, b: Point) -> float:
+    """Initial compass bearing from a to b: 0 is north, 90 east."""
+    lat1, lat2 = math.radians(a[0]), math.radians(b[0])
+    dlon = math.radians(b[1] - a[1])
+    x = math.sin(dlon) * math.cos(lat2)
+    y = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(dlon)
+    return math.degrees(math.atan2(x, y)) % 360
+
+
 def leg_lengths_nm(points: tuple[Point, ...]) -> list[float]:
     return [haversine_nm(points[i], points[i + 1]) for i in range(len(points) - 1)]
 
