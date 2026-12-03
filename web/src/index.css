@@ -1,69 +1,48 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
-@import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/inter";
 @import "@fontsource/jetbrains-mono/500.css";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
+/*
+ * Logn theme. Every colour comes from Wada Sanzo's "A Dictionary of Color
+ * Combinations" (digital values from the public transcription by mattdesl):
+ *   139: Deep Indigo #051230, Salvia Blue #97acc8, Neutral Gray #b6bfc1
+ *   155: Benzol Green #00978d, Jasper Red #eb5324 (with Deep Indigo)
+ *   211: Apricot Orange #f68c50 (with Deep Indigo)
+ *   232: Pinkish Cinnamon #eeb480 (with Deep Indigo)
+ * Surfaces, lines and a few text colours are tints or shades of those, so
+ * every text colour reaches 4.5:1 on every surface (checked by script).
+ */
 :root {
-  color-scheme: light;
-  --canvas: #ffffff;
-  --surface: #f4f6f7;
-  --surface-2: #e6ebed;
-  --ink: #12354e;
-  --fg: #34454c;
-  --muted: #566a73;
-  --line: #d3dbde;
-  --field-line: #6b7c83;
-  --link: #0b6a93;
-  --ring: #12354e;
-  --accent: #f99d1b;
-  --accent-hover: #e28a0e;
-  --accent-fg: #051230;
-  --danger-bg: #fdecec;
-  --danger-fg: #9b1c1c;
-  --danger-line: #e9b4b4;
-  --ok-bg: #e6f6f0;
-  --ok-fg: #0a5c46;
-  --ok-line: #a9dcc9;
-  --warn-bg: #fff4e0;
-  --warn-fg: #7a4a00;
-  --warn-line: #f0cf99;
-  --series-speed: #0b6a93;
-  --series-fuel: #a35200;
-  --series-roll: #6247b8;
-  --series-impact: #b4400f;
-  --grid: #e3e9eb;
-  --shadow: 0 8px 30px rgba(5, 18, 48, 0.06);
-}
-
-:root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #051230;
-  --surface: #12354e;
-  --surface-2: #1a4565;
-  --ink: #ffffff;
-  --fg: #dce8eb;
-  --muted: #a3c1c9;
-  --line: #2a5573;
-  --field-line: #8fb3c0;
-  --link: #2dbc94;
-  --ring: #2dbc94;
-  --danger-bg: #3b1522;
-  --danger-fg: #ffb4b4;
-  --danger-line: #7a2c3e;
-  --ok-bg: #0c3a3a;
-  --ok-fg: #7de3c3;
-  --ok-line: #1c6b5b;
-  --warn-bg: #3a2a08;
-  --warn-fg: #ffd58a;
-  --warn-line: #7a5a1a;
-  --series-speed: #2a98cc;
-  --series-fuel: #cc7e1c;
-  --series-roll: #8a74e4;
-  --series-impact: #f68c50;
-  --grid: #1d4766;
+  --canvas: #051230; /* Deep Indigo */
+  --surface: #0a1a3d;
+  --surface-2: #112650;
+  --ink: #e6eaeb; /* tint of Neutral Gray */
+  --fg: #b6bfc1; /* Neutral Gray */
+  --muted: #8a9bb5; /* shade of Salvia Blue */
+  --line: #1f3561;
+  --field-line: #6f84a6;
+  --link: #97acc8; /* Salvia Blue */
+  --ring: #97acc8;
+  --accent: #97acc8;
+  --accent-hover: #b3c3d8;
+  --accent-fg: #051230;
+  --danger-bg: #2a1028;
+  --danger-fg: #f06a42; /* tint of Jasper Red, for text */
+  --danger-line: #6e2a2f;
+  --critical: #eb5324; /* Jasper Red, for marks */
+  --ok-bg: #06283a;
+  --ok-fg: #2bb3a6; /* tint of Benzol Green */
+  --ok-line: #0d5a5a;
+  --warn-bg: #2a2134;
+  --warn-fg: #eeb480; /* Pinkish Cinnamon */
+  --warn-line: #6b5040;
+  --series-speed: #97acc8; /* Salvia Blue */
+  --series-fuel: #00978d; /* Benzol Green */
+  --series-roll: #b6bfc1; /* Neutral Gray */
+  --series-impact: #f68c50; /* Apricot Orange */
+  --grid: #15295a;
   --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
@@ -84,6 +63,7 @@
   --color-danger-bg: var(--danger-bg);
   --color-danger-fg: var(--danger-fg);
   --color-danger-line: var(--danger-line);
+  --color-critical: var(--critical);
   --color-ok-bg: var(--ok-bg);
   --color-ok-fg: var(--ok-fg);
   --color-ok-line: var(--ok-line);
@@ -97,7 +77,7 @@
   --color-grid: var(--grid);
   --shadow-card: var(--shadow);
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif;
+  --font-display: "Inter Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -106,6 +86,8 @@ body {
   background: var(--canvas);
   color: var(--fg);
   font-family: var(--font-sans);
+  /* Numbers line up in tables and readouts, like on an instrument. */
+  font-variant-numeric: tabular-nums;
 }
 
 h1,

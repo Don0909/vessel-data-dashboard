@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { ThemeToggle } from "./ThemeToggle";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -47,7 +46,6 @@ export function Layout() {
             <NavLink to="/trips" className={navClass}>
               Trips
             </NavLink>
-            <ThemeToggle />
           </nav>
         </div>
       </header>
