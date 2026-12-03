@@ -4,6 +4,7 @@ from vessel_data.alerts import (
     detect_fuel_spike,
     detect_heavy_roll,
     detect_high_fuel_use,
+    detect_impacts,
     detect_overspeed,
     fuel_already_explained,
     rolling_mean,
@@ -15,7 +16,7 @@ from vessel_data.simulate import DT_S, Samples
 KRIA = VESSELS["kria"]  # max 22 kn
 
 
-def make_samples(speed, roll=None, fuel=None) -> Samples:
+def make_samples(speed, roll=None, fuel=None, impact=None) -> Samples:
     n = len(speed)
     return Samples(
         t=[i * DT_S for i in range(n)],
@@ -26,6 +27,7 @@ def make_samples(speed, roll=None, fuel=None) -> Samples:
         rpm=[1000] * n,
         pitch_deg=[0.0] * n,
         roll_deg=list(roll) if roll else [0.0] * n,
+        impact_g=list(impact) if impact else [0.5] * n,
     )
 
 
@@ -84,6 +86,31 @@ class HeavyRollTest(unittest.TestCase):
     def test_over_twenty_five_degrees_is_critical(self):
         alerts = detect_heavy_roll(make_samples([10] * 4, roll=[0, 26, 24, 0]))
         self.assertEqual(alerts[0].severity, "critical")
+
+
+class ImpactTest(unittest.TestCase):
+    def test_under_the_limit_raises_nothing(self):
+        self.assertEqual(detect_impacts(make_samples([20] * 6, impact=[0.5, 2.9, 2.99, 1.0, 0.4, 0.3])), [])
+
+    def test_one_hit_at_the_limit_is_a_warning(self):
+        alerts = detect_impacts(make_samples([20] * 5, impact=[0.5, 0.6, 3.0, 0.5, 0.4]))
+        self.assertEqual(len(alerts), 1)
+        alert = alerts[0]
+        self.assertEqual((alert.type, alert.severity, alert.peak), ("impact", "warning", 3.0))
+        self.assertEqual((alert.start_s, alert.end_s), (60, 60))
+        self.assertIn("one hit", alert.message)
+
+    def test_hits_close_together_are_one_alert_with_the_hardest_as_peak(self):
+        impact = [0.5, 3.4, 0.6, 3.1, 0.5, 0.5, 0.5, 4.2, 0.5]  # gaps of 1 and 3 readings
+        alerts = detect_impacts(make_samples([20] * 9, impact=impact))
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual((alerts[0].peak, alerts[0].severity), (4.2, "critical"))
+        self.assertEqual((alerts[0].start_s, alerts[0].end_s), (30, 210))
+        self.assertIn("3 hits", alerts[0].message)
+
+    def test_hits_far_apart_are_two_alerts(self):
+        impact = [3.2] + [0.5] * 5 + [3.3]  # a gap of 5 readings is more than 2 minutes
+        self.assertEqual(len(detect_impacts(make_samples([20] * 7, impact=impact))), 2)
 
 
 class FuelSpikeTest(unittest.TestCase):

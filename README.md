@@ -31,8 +31,8 @@ A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland.
 
 1. **Schedule.** Each day gets a sea state (calm, moderate or rough). Tours and fishing boats stay in port on rough days, and fishing boats take some days off; the ferry and the workboat go out in any weather.
 2. **Simulation.** Every 30 seconds the boat moves along hand-drawn waypoints at a speed that follows the leg's target, slows down inside the harbours and is limited by how fast it can accelerate. The track drifts a little sideways so no two trips are identical.
-3. **Derived readings.** Fuel burn follows a reference curve (idle + k × speed³) with noise; engine RPM follows speed; roll and pitch depend on the sea state.
-4. **Planted problems.** Some trips get one problem on purpose: an overspeed stretch, a fuel spike, a few minutes of heavy roll, or a fouled hull that burns more fuel for the whole trip.
+3. **Derived readings.** Fuel burn follows a reference curve (idle + k × speed³) with noise; engine RPM follows speed; roll and pitch depend on the sea state. Impacts work like real onboard motion sensors: the sensor samples vertical acceleration many times a second and each 30-second reading keeps only the peak, in g, which grows with sea state and speed.
+4. **Planted problems.** Some trips get one problem on purpose: an overspeed stretch, a fuel spike, a few minutes of heavy roll, a fouled hull that burns more fuel for the whole trip, or slamming (a fast boat hitting waves hard every minute for a few minutes).
 5. **Alerts.** The rules below run on the readings only. They never see the planted problems.
 
 ### Alert rules
@@ -43,6 +43,7 @@ A dashboard for a month of simulated vessel trips around Faxaflói bay, Iceland.
 | Heavy roll    | roll is over ±20° for at least 1 minute                                                                        | over 25°        |
 | Fuel spike    | 5-minute average fuel burn is over 1.5× the expected burn for that speed, for at least 2 minutes, while moving | over 1.8×       |
 | High fuel use | fuel per nautical mile for the whole trip is over 1.3× the vessel's median, unless an overspeed or fuel spike already explains it | over 1.6×       |
+| Impact        | a reading's peak vertical acceleration is 3 g or more; hits up to 2 minutes apart are one alert                | 4 g or more     |
 
 Short dips of up to a minute do not split one problem into two alerts. The key test checks that, for several seeds, **every planted problem raises exactly its alert and no trip raises any other**. The same seed always writes byte-identical files. The data itself is not kept in git: only the SHA-256 hash of every file is (`generator/data-manifest.json`), and CI fails if the generator no longer produces exactly those files. The deploy generates the data fresh and runs the same check.
 

@@ -109,6 +109,7 @@ def detail(result: TripResult) -> dict:
             "rpm": s.rpm,
             "pitchDeg": s.pitch_deg,
             "rollDeg": s.roll_deg,
+            "impactG": s.impact_g,
         },
         "alerts": [a.to_json(result.plan.id, i, result.plan.departure) for i, a in enumerate(result.alerts)],
     }
@@ -128,6 +129,8 @@ def meta(seed: int) -> dict:
             "fuelWindowS": rules.FUEL_WINDOW_STEPS * DT_S,
             "fuelMinS": rules.FUEL_MIN_S,
             "highFuelRatio": rules.HIGH_FUEL_RATIO,
+            "impactLimitG": rules.IMPACT_LIMIT_G,
+            "impactCriticalG": rules.IMPACT_CRITICAL_G,
         },
     }
 

@@ -27,6 +27,10 @@ FUEL_MIN_S = 120
 HIGH_FUEL_RATIO = 1.3
 HIGH_FUEL_CRITICAL_RATIO = 1.6
 
+IMPACT_LIMIT_G = 3.0
+IMPACT_CRITICAL_G = 4.0
+IMPACT_MERGE_GAP_STEPS = 4  # hits up to 2 minutes apart belong to the same stretch of slamming
+
 
 @dataclass(frozen=True)
 class Alert:
@@ -144,6 +148,36 @@ def detect_heavy_roll(samples: Samples) -> list[Alert]:
     return alerts
 
 
+def detect_impacts(samples: Samples) -> list[Alert]:
+    """Hard hits on the hull. One hit is already worth knowing about, so there is no
+    minimum duration; hits close together are one alert, with the hardest as its peak."""
+    alerts = []
+    flags = [g >= IMPACT_LIMIT_G for g in samples.impact_g]
+    for first, last in runs(flags, IMPACT_MERGE_GAP_STEPS):
+        window = samples.impact_g[first : last + 1]
+        peak = max(window)
+        hits = sum(1 for g in window if g >= IMPACT_LIMIT_G)
+        severity = "critical" if peak >= IMPACT_CRITICAL_G else "warning"
+        spread = _duration_s(first, last)
+        if hits == 1:
+            detail = "one hit"
+        else:
+            detail = f"{hits} hits in {_minutes(spread)}"
+        alerts.append(
+            Alert(
+                type="impact",
+                severity=severity,
+                start_s=samples.t[first],
+                end_s=samples.t[last],
+                peak=peak,
+                threshold=IMPACT_LIMIT_G,
+                unit="g",
+                message=f"Impact of {peak:.1f} g, over the {IMPACT_LIMIT_G:g} g limit ({detail}).",
+            )
+        )
+    return alerts
+
+
 def rolling_mean(values: list[float], window: int) -> list[float]:
     """Centred moving average; the window shrinks at both ends."""
     half = window // 2
@@ -237,5 +271,6 @@ def detect_trip_alerts(samples: Samples, vessel: Vessel) -> list[Alert]:
         detect_overspeed(samples, vessel)
         + detect_heavy_roll(samples)
         + detect_fuel_spike(samples, vessel)
+        + detect_impacts(samples)
     )
     return sorted(alerts, key=lambda a: (a.start_s, a.type))

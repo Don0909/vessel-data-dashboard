@@ -2,9 +2,14 @@
 
 The boat moves along its route at a speed that follows the leg's target, slowed
 inside the harbours and limited by how fast it can accelerate. Fuel, engine RPM
-and motion (pitch and roll) are derived from speed and sea state, with noise.
-Planned anomalies change these readings on purpose so the alert rules have
-something real to find.
+and motion (pitch, roll and vertical impacts) are derived from speed and sea
+state, with noise. Planned anomalies change these readings on purpose so the
+alert rules have something real to find.
+
+Impacts: a motion sensor measures vertical acceleration many times a second.
+Like real onboard units, each 30-second reading keeps only the peak of that
+window, in g. In normal running the peak stays well under 3 g; slamming into
+waves at speed produces repeated hits above it.
 """
 
 import math
@@ -31,13 +36,18 @@ class SeaState:
     name: str
     roll_amp_deg: float
     pitch_amp_deg: float
+    impact_g: float  # typical peak at cruising speed
 
 
 SEA_STATES: dict[str, SeaState] = {
-    "calm": SeaState("calm", roll_amp_deg=3.0, pitch_amp_deg=1.5),
-    "moderate": SeaState("moderate", roll_amp_deg=7.0, pitch_amp_deg=3.0),
-    "rough": SeaState("rough", roll_amp_deg=12.0, pitch_amp_deg=5.0),
+    "calm": SeaState("calm", roll_amp_deg=3.0, pitch_amp_deg=1.5, impact_g=0.4),
+    "moderate": SeaState("moderate", roll_amp_deg=7.0, pitch_amp_deg=3.0, impact_g=0.9),
+    "rough": SeaState("rough", roll_amp_deg=12.0, pitch_amp_deg=5.0, impact_g=1.4),
 }
+
+# Normal running never reaches the alert limit: the peak is capped well below 3 g.
+NORMAL_IMPACT_MAX_G = 2.7
+SLAM_MIN_G = 3.05
 
 
 @dataclass(frozen=True)
@@ -55,7 +65,7 @@ class Anomaly:
         return self.start_step <= step < self.start_step + self.steps
 
 
-ANOMALY_KINDS = ("overspeed", "fuel_spike", "heavy_roll", "hull_fouling")
+ANOMALY_KINDS = ("overspeed", "fuel_spike", "heavy_roll", "hull_fouling", "slamming")
 
 
 @dataclass
@@ -68,6 +78,7 @@ class Samples:
     rpm: list[float] = field(default_factory=list)
     pitch_deg: list[float] = field(default_factory=list)
     roll_deg: list[float] = field(default_factory=list)
+    impact_g: list[float] = field(default_factory=list)  # peak vertical acceleration in the window
 
     def __len__(self) -> int:
         return len(self.t)
@@ -177,11 +188,22 @@ def _record(
     heavy_roll = _active(anomalies, "heavy_roll", step)
     if heavy_roll:
         # Big swells: every reading in the window is close to the peak.
-        roll = rng.choice((-1, 1)) * heavy_roll.magnitude * rng.uniform(0.85, 1.0)
+        # 0.92 × the smallest planted magnitude (22°) is still over the 20° limit.
+        roll = rng.choice((-1, 1)) * heavy_roll.magnitude * rng.uniform(0.92, 1.0)
         pitch = 1.5 * sea.pitch_amp_deg * math.sin(rng.uniform(0, 2 * math.pi))
     else:
         roll = sea.roll_amp_deg * math.sin(rng.uniform(0, 2 * math.pi)) + rng.gauss(0, 1.0)
         pitch = sea.pitch_amp_deg * math.sin(rng.uniform(0, 2 * math.pi)) + rng.gauss(0, 0.5)
+
+    impact = sea.impact_g * (speed / vessel.cruise_speed_kn) * rng.uniform(0.6, 1.25)
+    impact = min(NORMAL_IMPACT_MAX_G, impact)
+    slamming = _active(anomalies, "slamming", step)
+    if slamming and (step - slamming.start_step) % 2 == 0:
+        # A hit every minute through the window; the first one is the hardest.
+        if step == slamming.start_step:
+            impact = slamming.magnitude
+        else:
+            impact = max(SLAM_MIN_G, slamming.magnitude * rng.uniform(0.8, 1.0))
 
     samples.t.append(step * DT_S)
     samples.lat.append(round(position[0], 5))
@@ -191,3 +213,4 @@ def _record(
     samples.rpm.append(round(max(rpm, 0.0)))
     samples.pitch_deg.append(round(pitch, 1))
     samples.roll_deg.append(round(roll, 1))
+    samples.impact_g.append(round(impact, 2))

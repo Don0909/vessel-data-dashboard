@@ -19,6 +19,8 @@ const meta: DatasetMeta = {
     fuelWindowS: 300,
     fuelMinS: 120,
     highFuelRatio: 1.3,
+    impactLimitG: 3,
+    impactCriticalG: 4,
   },
 };
 

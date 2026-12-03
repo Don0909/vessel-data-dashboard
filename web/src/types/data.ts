@@ -11,7 +11,7 @@ export interface Vessel {
 
 export type SeaState = "calm" | "moderate" | "rough";
 export type Severity = "warning" | "critical";
-export type AlertType = "overspeed" | "heavy_roll" | "fuel_spike" | "high_fuel_use";
+export type AlertType = "overspeed" | "heavy_roll" | "fuel_spike" | "high_fuel_use" | "impact";
 
 export interface TripSummary {
   id: string;
@@ -56,6 +56,8 @@ export interface TripSamples {
   rpm: number[];
   pitchDeg: number[];
   rollDeg: number[];
+  /** Peak vertical acceleration in each 30-second window, in g. */
+  impactG: number[];
 }
 
 export interface TripDetail {
@@ -77,5 +79,7 @@ export interface DatasetMeta {
     fuelWindowS: number;
     fuelMinS: number;
     highFuelRatio: number;
+    impactLimitG: number;
+    impactCriticalG: number;
   };
 }

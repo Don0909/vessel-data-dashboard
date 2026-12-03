@@ -16,6 +16,7 @@ EXPECTED_ALERT = {
     "heavy_roll": "heavy_roll",
     "fuel_spike": "fuel_spike",
     "hull_fouling": "high_fuel_use",
+    "slamming": "impact",
 }
 
 

@@ -24,7 +24,7 @@ const meta = {
   periodStart: "2026-11-01T00:00:00Z",
   periodEnd: "2026-12-01T00:00:00Z",
   seed: 42,
-  rules: { rollLimitDeg: 20 },
+  rules: { rollLimitDeg: 20, impactLimitG: 3 },
 };
 
 function renderAt(url: string) {
@@ -79,6 +79,7 @@ describe("TripDetailPage", () => {
     expect(screen.getByRole("img", { name: /^Speed: from 0.0 to 24.0 kn/ })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /^Fuel burn/ })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /^Roll/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^Impacts: from 0.0 to 1.2 g/ })).toBeInTheDocument();
   });
 
   it("selects an alert to show it on the map", async () => {

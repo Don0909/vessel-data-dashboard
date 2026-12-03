@@ -7,7 +7,7 @@ import { ErrorMessage, LoadingMessage } from "../components/StatusMessage";
 import { TimeSeriesChart, type Highlight } from "../components/TimeSeriesChart";
 import { TripMap } from "../components/TripMap";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { alertLabel, alertSeries } from "../lib/alerts";
+import { alertLabel, alertSeries, type AlertSeries } from "../lib/alerts";
 import { formatClock, formatDate, formatDuration, formatNumber, formatTime } from "../lib/format";
 import type { TripAlert, TripDetail } from "../types/data";
 import { NotFoundPage } from "./NotFoundPage";
@@ -53,6 +53,7 @@ export function TripDetailPage() {
       vesselName={vessel?.name ?? tripQuery.data.trip.vesselId}
       maxSpeedKn={vessel?.maxSpeedKn ?? null}
       rollLimitDeg={metaQuery.data.rules.rollLimitDeg}
+      impactLimitG={metaQuery.data.rules.impactLimitG}
       intervalS={metaQuery.data.sampleIntervalS}
     />
   );
@@ -63,17 +64,25 @@ interface TripViewProps {
   vesselName: string;
   maxSpeedKn: number | null;
   rollLimitDeg: number;
+  impactLimitG: number;
   intervalS: number;
 }
 
-function TripView({ detail, vesselName, maxSpeedKn, rollLimitDeg, intervalS }: TripViewProps) {
+function TripView({
+  detail,
+  vesselName,
+  maxSpeedKn,
+  rollLimitDeg,
+  impactLimitG,
+  intervalS,
+}: TripViewProps) {
   const { trip, samples, alerts } = detail;
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   useDocumentTitle(`${vesselName}, ${formatDate(trip.departure)} | Vessel Data Dashboard`);
 
   const windowed = useMemo(() => alerts.filter(isWindowed), [alerts]);
-  const highlightsFor = (series: "speed" | "fuel" | "roll"): Highlight[] =>
+  const highlightsFor = (series: AlertSeries): Highlight[] =>
     windowed
       .filter((a) => alertSeries[a.type] === series)
       .map((a) => ({
@@ -229,6 +238,16 @@ function TripView({ detail, vesselName, maxSpeedKn, rollLimitDeg, intervalS }: T
           ]}
           highlights={highlightsFor("roll")}
         />
+        <TimeSeriesChart
+          {...chartProps}
+          title="Impacts"
+          unit="g"
+          values={samples.impactG}
+          strokeClass="stroke-series-impact"
+          domain={[0, 5]}
+          thresholds={[{ value: impactLimitG, label: `Limit ${impactLimitG} g` }]}
+          highlights={highlightsFor("impact")}
+        />
         <ReadingsTable detail={detail} intervalS={intervalS} />
       </section>
     </div>
@@ -271,6 +290,9 @@ function ReadingsTable({ detail, intervalS }: { detail: TripDetail; intervalS: n
               <th scope="col" className="px-4 py-2 font-medium">
                 Pitch (°)
               </th>
+              <th scope="col" className="px-4 py-2 font-medium">
+                Impact (g)
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -284,6 +306,7 @@ function ReadingsTable({ detail, intervalS }: { detail: TripDetail; intervalS: n
                 <td className="px-4 py-1.5">{formatNumber(samples.rpm[i])}</td>
                 <td className="px-4 py-1.5">{formatNumber(samples.rollDeg[i], 1)}</td>
                 <td className="px-4 py-1.5">{formatNumber(samples.pitchDeg[i], 1)}</td>
+                <td className="px-4 py-1.5">{formatNumber(samples.impactG[i], 1)}</td>
               </tr>
             ))}
           </tbody>

@@ -99,6 +99,7 @@ export function makeDetail(): TripDetail {
       rpm: [650, 900, 1900, 2300, 1900, 650],
       pitchDeg: [0, 1, -1, 2, 0, 0],
       rollDeg: [0, 2, -3, 4, -2, 0],
+      impactG: [0, 0.3, 0.8, 1.2, 0.7, 0],
     },
     alerts: [
       {

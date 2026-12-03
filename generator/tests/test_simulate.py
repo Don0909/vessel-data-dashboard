@@ -67,7 +67,7 @@ class SimulateTest(unittest.TestCase):
     def test_all_columns_have_the_same_length(self):
         samples = run()
         columns = (samples.lat, samples.lon, samples.speed_kn, samples.fuel_lph)
-        columns += (samples.rpm, samples.pitch_deg, samples.roll_deg)
+        columns += (samples.rpm, samples.pitch_deg, samples.roll_deg, samples.impact_g)
         self.assertTrue(all(len(column) == len(samples) for column in columns))
 
     def test_tied_up_at_both_ends_and_slow_in_the_harbour(self):
@@ -83,6 +83,7 @@ class SimulateTest(unittest.TestCase):
                 samples = run(vessel_id, route_id, sea="rough", seed=seed)
                 self.assertLess(max(samples.speed_kn), vessel.max_speed_kn, route_id)
                 self.assertLess(max(abs(r) for r in samples.roll_deg), 20, route_id)
+                self.assertLess(max(samples.impact_g), 3.0, route_id)
 
     def test_track_length_is_close_to_the_route_length(self):
         for vessel_id, route_id in CASES:
@@ -115,6 +116,14 @@ class AnomalyEffectsTest(unittest.TestCase):
     def test_heavy_roll_goes_over_twenty_degrees(self):
         samples = run(anomalies=[Anomaly("heavy_roll", start_step=30, steps=6, magnitude=25.0)])
         self.assertTrue(all(abs(r) > 20 for r in samples.roll_deg[30:36]))
+
+    def test_slamming_hits_every_minute_with_the_first_as_the_hardest(self):
+        samples = run(anomalies=[Anomaly("slamming", start_step=30, steps=7, magnitude=4.2)])
+        window = samples.impact_g[30:37]
+        self.assertEqual(window[0], 4.2)
+        self.assertTrue(all(g >= 3.05 for g in window[::2]))  # readings 30, 32, 34, 36
+        self.assertTrue(all(g < 3.0 for g in window[1::2]))
+        self.assertTrue(all(g < 3.0 for g in samples.impact_g[:30] + samples.impact_g[37:]))
 
 
 if __name__ == "__main__":

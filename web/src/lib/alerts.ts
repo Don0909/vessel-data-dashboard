@@ -5,6 +5,7 @@ export const alertLabel: Record<AlertType, string> = {
   heavy_roll: "Heavy roll",
   fuel_spike: "Fuel spike",
   high_fuel_use: "High fuel use",
+  impact: "Impact",
 };
 
 export const severityLabel: Record<Severity, string> = {
@@ -13,9 +14,12 @@ export const severityLabel: Record<Severity, string> = {
 };
 
 /** Which chart an alert belongs to on the trip page. */
-export const alertSeries: Record<AlertType, "speed" | "fuel" | "roll"> = {
+export type AlertSeries = "speed" | "fuel" | "roll" | "impact";
+
+export const alertSeries: Record<AlertType, AlertSeries> = {
   overspeed: "speed",
   heavy_roll: "roll",
   fuel_spike: "fuel",
   high_fuel_use: "fuel",
+  impact: "impact",
 };

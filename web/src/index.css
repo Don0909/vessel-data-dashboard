@@ -33,6 +33,7 @@
   --series-speed: #0b6a93;
   --series-fuel: #a35200;
   --series-roll: #6247b8;
+  --series-impact: #b4400f;
   --grid: #e3e9eb;
   --shadow: 0 8px 30px rgba(5, 18, 48, 0.06);
 }
@@ -61,6 +62,7 @@
   --series-speed: #2a98cc;
   --series-fuel: #cc7e1c;
   --series-roll: #8a74e4;
+  --series-impact: #f68c50;
   --grid: #1d4766;
   --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
@@ -91,6 +93,7 @@
   --color-series-speed: var(--series-speed);
   --color-series-fuel: var(--series-fuel);
   --color-series-roll: var(--series-roll);
+  --color-series-impact: var(--series-impact);
   --color-grid: var(--grid);
   --shadow-card: var(--shadow);
   --font-sans: "Inter Variable", system-ui, sans-serif;

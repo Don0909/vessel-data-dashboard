@@ -52,6 +52,9 @@ OVERSPEED_TRIPS = 12
 FUEL_SPIKE_TRIPS = 14
 HEAVY_ROLL_TRIPS = 10
 HULL_FOULING_TRIPS = 6
+# Slamming: fast boats pushing on into waves. Never on calm days.
+SLAMMING_VESSELS = ("kria", "hafdis", "sula", "lundi")
+SLAMMING_TRIPS = 10
 
 
 @dataclass
@@ -144,6 +147,16 @@ def _plant_anomalies(trips: list[TripPlan], rng: random.Random) -> None:
                 start_step=int(steps * rng.uniform(0.3, 0.5)),
                 steps=max(12, min(30, int(steps * 0.2))),
                 magnitude=round(rng.uniform(1.65, 1.95), 2),
+            )
+        )
+    for trip in pick(SLAMMING_TRIPS, lambda t: t.vessel.id in SLAMMING_VESSELS and t.sea.name != "calm"):
+        steps = estimated_steps(trip.vessel, trip.route)
+        trip.anomalies.append(
+            Anomaly(
+                kind="slamming",
+                start_step=int(steps * rng.uniform(0.3, 0.5)),
+                steps=rng.choice((5, 7, 9, 11)),  # odd, so the last reading is a hit too
+                magnitude=round(rng.uniform(3.2, 4.8), 1),
             )
         )
     # A fouled hull burns a bit more fuel for the whole trip: above the 1.3x whole-trip
