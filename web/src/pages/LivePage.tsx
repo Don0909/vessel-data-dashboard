@@ -26,6 +26,9 @@ const TRAIL_READINGS = 20; // 10 minutes behind the boat
 const EVENT_WINDOW_MS = 60 * 60_000;
 const SAFE_SPEED_SLACK_KN = 1; // the same slack as the weekly numbers
 const SKIP_LEAD_MS = 20_000; // land just before the departure, to see the boat leave
+// Which trips are out is worked out every 5 simulated seconds, a step ahead, so a boat's
+// readings are already loaded when it leaves.
+const SLOT_MS = 5_000;
 
 export function LivePage() {
   useDocumentTitle("Live | Logn");
@@ -87,9 +90,11 @@ function Live({ trips, vessels, meta, alerts }: LiveProps) {
   const name = (id: string) => vessels.find((v) => v.id === id)?.name ?? id;
   const intervalS = meta.sampleIntervalS;
 
-  // Which trips are out only changes when one leaves or arrives, not on every tick.
-  const slot = Math.floor(now / 15_000);
-  const atSea = useMemo(() => trips.filter((t) => isAtSea(t, slot * 15_000)), [trips, slot]);
+  const slot = Math.floor(now / SLOT_MS);
+  const atSea = useMemo(
+    () => trips.filter((t) => isAtSea(t, slot * SLOT_MS) || isAtSea(t, (slot + 1) * SLOT_MS)),
+    [trips, slot],
+  );
   const details = useQueries({ queries: atSea.map((t) => tripQuery(t.id)) });
 
   const boats: (LiveBoat & { trip: TripSummary; speedKn: number })[] = [];
@@ -243,26 +248,28 @@ function Live({ trips, vessels, meta, alerts }: LiveProps) {
           <h2 id="events-title" className="text-lg font-bold">
             Alerts in the last hour
           </h2>
-          <ul role="log" aria-live="polite" className="mt-2 space-y-2">
-            {events.length === 0 && <li className="text-sm text-muted">Nothing so far.</li>}
-            {events.map((e) => (
-              <li key={e.id} className="rounded-xl border border-line bg-surface p-3 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-ink">
-                    {formatTime(e.start)} · {name(e.vesselId)}
-                  </span>
-                  <SeverityBadge severity={e.severity}>{alertLabel[e.type]}</SeverityBadge>
-                </div>
-                <p className="mt-1 text-fg">{e.message}</p>
-                <Link
-                  to={`/trips/${e.tripId}?alert=${e.id}`}
-                  className="mt-1 inline-block text-xs font-medium text-link hover:underline"
-                >
-                  Replay
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div role="log" aria-live="polite" aria-labelledby="events-title">
+            <ul className="mt-2 space-y-2">
+              {events.length === 0 && <li className="text-sm text-muted">Nothing so far.</li>}
+              {events.map((e) => (
+                <li key={e.id} className="rounded-xl border border-line bg-surface p-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">
+                      {formatTime(e.start)} · {name(e.vesselId)}
+                    </span>
+                    <SeverityBadge severity={e.severity}>{alertLabel[e.type]}</SeverityBadge>
+                  </div>
+                  <p className="mt-1 text-fg">{e.message}</p>
+                  <Link
+                    to={`/trips/${e.tripId}?alert=${e.id}`}
+                    className="mt-1 inline-block text-xs font-medium text-link hover:underline"
+                  >
+                    Replay
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         {upcoming.length > 0 && (
