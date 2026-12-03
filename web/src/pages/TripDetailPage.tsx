@@ -151,7 +151,7 @@ function TripView({
     <div className="space-y-6">
       <div>
         <nav aria-label="Breadcrumb" className="text-sm text-muted">
-          <Link to="/trips" className="text-link hover:underline">
+          <Link to="/trips" className="text-link underline underline-offset-2">
             Trips
           </Link>{" "}
           / {vesselName} / {formatDate(trip.departure)}

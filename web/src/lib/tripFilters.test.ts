@@ -48,14 +48,14 @@ describe("applyTripFilters", () => {
 
   it("sorts newest first by default and can sort by fuel use", () => {
     expect(applyTripFilters(trips, defaultFilters)[0].id).toBe("20261118-hafdis-1");
-    // Kría at 15 L/nm against its median of 13 is the most unusual, even though
-    // Hafdís trips burn less fuel per mile in absolute terms.
+    // Kría at 1.4 against its median of 1.2 is the most unusual; each vessel is
+    // compared with its own usual, whatever its absolute numbers.
     expect(applyTripFilters(trips, { ...defaultFilters, sort: "fuel" })[0].id).toBe(
       "20261104-kria-1",
     );
     const hafdisOnly = trips
       .filter((t) => t.vesselId === "hafdis")
-      .map((t) => ({ ...t, fuelPerNm: t.fuelPerNm * 4 }));
+      .map((t) => ({ ...t, efficiency: t.efficiency * 4 }));
     expect(
       applyTripFilters([...hafdisOnly, ...trips.filter((t) => t.vesselId === "kria")], {
         ...defaultFilters,

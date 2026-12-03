@@ -55,6 +55,20 @@ def safe_speed_kn(vessel: Vessel, sea: SeaState) -> float:
 # A skipper who slams into waves is going faster than the seas allow.
 SLAMMING_SPEED_FACTOR = 1.15
 
+# A skipper in the habit of keeping the throttle up: a little over the guidance, enough
+# to show in the weekly numbers but not to burn so much fuel that it looks like a fault.
+PUSHING_SPEED_FACTOR = 1.08
+
+# Speed guidance has some slack: noise around the safe speed is not "over" it.
+SAFE_SPEED_SLACK_KN = 1.0
+UNDER_WAY_KN = 3.0
+
+
+def over_safe_speed(speed_kn: list[float], safe_kn: float) -> tuple[int, int]:
+    """Readings under way, and how many of them were above the safe speed (with slack)."""
+    under_way = [s for s in speed_kn if s >= UNDER_WAY_KN]
+    return len(under_way), sum(1 for s in under_way if s > safe_kn + SAFE_SPEED_SLACK_KN)
+
 # Normal running never reaches the alert limit: the peak is capped well below 3 g.
 NORMAL_IMPACT_MAX_G = 2.7
 SLAM_MIN_G = 3.05
@@ -127,6 +141,7 @@ def simulate_trip(
     anomalies: list[Anomaly],
     rng: random.Random,
     wear: float = 0.0,
+    pushing: bool = False,
 ) -> Samples:
     legs = leg_lengths_nm(route.waypoints)
     cumulative = [0.0]
@@ -152,11 +167,16 @@ def simulate_trip(
             break
 
         # Speed for the next interval.
-        target = vessel.cruise_speed_kn * route.leg_speed[leg]
+        # Skippers keep to the speed guidance for the day's seas unless a habit or a
+        # planted problem says otherwise.
+        target = min(vessel.cruise_speed_kn * route.leg_speed[leg], safe_speed_kn(vessel, sea))
         if travelled < HARBOUR_ZONE_NM or remaining < HARBOUR_ZONE_NM:
             target = min(target, HARBOUR_SPEED_KN)
         if remaining < DOCKING_ZONE_NM:
             target = min(target, DOCKING_SPEED_KN)
+        in_harbour = travelled < HARBOUR_ZONE_NM or remaining < HARBOUR_ZONE_NM
+        if pushing and not in_harbour and route.leg_speed[leg] >= 1.0:
+            target = max(target, safe_speed_kn(vessel, sea) * PUSHING_SPEED_FACTOR)
         slamming = _active(anomalies, "slamming", step + 1)
         if slamming:
             target = max(target, safe_speed_kn(vessel, sea) * SLAMMING_SPEED_FACTOR)

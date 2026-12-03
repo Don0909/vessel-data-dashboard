@@ -53,6 +53,17 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
+    to: "/live",
+    label: "Live",
+    icon: (
+      <svg aria-hidden="true" viewBox="0 0 16 16" className={iconClass}>
+        <circle cx="8" cy="8" r="1.8" />
+        <path d="M5 5a4.2 4.2 0 0 0 0 6M11 5a4.2 4.2 0 0 1 0 6" />
+        <path d="M2.8 2.8a7.3 7.3 0 0 0 0 10.4M13.2 2.8a7.3 7.3 0 0 1 0 10.4" />
+      </svg>
+    ),
+  },
+  {
     to: "/helm",
     label: "Helm",
     icon: (
@@ -65,10 +76,17 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+function navState(isActive: boolean) {
+  return isActive ? "bg-surface-2 text-ink" : "text-muted hover:bg-surface-2 hover:text-ink";
+}
+
 function navClass({ isActive }: { isActive: boolean }) {
-  return `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-    isActive ? "bg-surface-2 text-ink" : "text-muted hover:bg-surface-2 hover:text-ink"
-  }`;
+  return `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${navState(isActive)}`;
+}
+
+/** On phones the five items share the width: icon above a short label. */
+function compactNavClass({ isActive }: { isActive: boolean }) {
+  return `flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium sm:flex-row sm:gap-2 sm:px-3 sm:py-2 sm:text-sm ${navState(isActive)}`;
 }
 
 function Brand() {
@@ -85,11 +103,16 @@ function Brand() {
   );
 }
 
-function Nav({ className }: { className: string }) {
+function Nav({ className, compact = false }: { className: string; compact?: boolean }) {
   return (
     <nav aria-label="Main" className={className}>
       {NAV_ITEMS.map((item) => (
-        <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.end}
+          className={compact ? compactNavClass : navClass}
+        >
           {item.icon}
           {item.label}
         </NavLink>
@@ -135,7 +158,7 @@ export function Layout() {
         <header className="border-b border-line bg-surface lg:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <Brand />
-            <Nav className="flex items-center gap-1" />
+            <Nav compact className="grid w-full grid-cols-5 gap-1 sm:flex sm:w-auto" />
           </div>
         </header>
 

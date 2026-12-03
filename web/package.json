@@ -9,6 +9,8 @@
     "build": "tsc -b && vite build",
     "build:pages": "tsc -b && vite build --mode pages",
     "lint": "eslint .",
+    "size": "node scripts/check-size.mjs",
+    "e2e": "playwright test",
     "preview": "vite preview",
     "test": "vitest run",
     "format": "prettier --write .",
@@ -28,7 +30,9 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

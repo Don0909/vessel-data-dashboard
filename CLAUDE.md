@@ -12,7 +12,8 @@ Proyecto de portfolio para la candidatura a Hefring Marine (Product Engineer). T
 
 - generator/: `python3 -m unittest` y `python3 -m vessel_data --seed 42` (escribe web/public/data, que no está en git)
 - Si el cambio del generador es a propósito: `python3 -m vessel_data --seed 42 --write-manifest data-manifest.json`
-- web/: npm run data, npm run format, npm run lint, npm run test, npm run build
+- web/: npm run data, npm run format, npm run lint, npm run test, npm run build, npm run size (tras el build), npm run e2e (Playwright; necesita los datos generados)
+- Notas de producto: docs/product.md
 
 ## Reglas
 
@@ -21,5 +22,6 @@ Proyecto de portfolio para la candidatura a Hefring Marine (Product Engineer). T
 - Colores solo con los tokens del tema (text-ink, bg-surface, etc.), nunca colores de Tailwind sueltos
 - Las alertas se calculan en Python (fuente de verdad); la web solo las muestra
 - Mismos datos con la misma semilla: los hashes de generator/data-manifest.json deben seguir cuadrando
-- Antes de dar algo por hecho: tests de Python, format, lint, test y build en verde
+- Antes de dar algo por hecho: tests de Python, format, lint, test, build, size y e2e en verde
+- La página Live y Helm con ?live=1 reproducen el mes con el reloj de hoy; decirlo siempre en pantalla («Simulated»)
 - Un cambio por commit, con mensaje claro

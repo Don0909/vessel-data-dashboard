@@ -235,13 +235,17 @@ def detect_fuel_spike(samples: Samples, vessel: Vessel) -> list[Alert]:
     return alerts
 
 
-def detect_high_fuel_use(
-    fuel_per_nm: float, vessel_median: float, samples: Samples
-) -> list[Alert]:
-    """Whole-trip rule: this trip used much more fuel per mile than the vessel usually does."""
+def detect_high_fuel_use(efficiency: float, vessel_median: float, samples: Samples) -> list[Alert]:
+    """Whole-trip rule: this trip burned much more fuel than the vessel usually needs.
+
+    Both numbers are efficiencies (fuel burned ÷ fuel expected at the speeds sailed), so a
+    trip sailed faster is not flagged for using more fuel per mile: speed is a choice the
+    skipper makes, and the weekly view shows it. What is left is the boat itself, such as
+    a fouled hull.
+    """
     if vessel_median <= 0:
         return []
-    ratio = round(fuel_per_nm / vessel_median, 2)
+    ratio = round(efficiency / vessel_median, 2)
     if ratio <= HIGH_FUEL_RATIO:
         return []
     severity = "critical" if ratio > HIGH_FUEL_CRITICAL_RATIO else "warning"
@@ -255,8 +259,8 @@ def detect_high_fuel_use(
             threshold=HIGH_FUEL_RATIO,
             unit="× median",
             message=(
-                f"Used {fuel_per_nm:.1f} L per nautical mile, {ratio:.2f}× this vessel's "
-                f"median of {vessel_median:.1f} L."
+                f"Burned {ratio:.2f}× the fuel this vessel usually needs for the speeds sailed, "
+                "for the whole trip."
             ),
         )
     ]

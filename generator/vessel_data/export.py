@@ -7,7 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from . import alerts as rules
-from . import maintenance
+from . import maintenance, weekly
 from .alerts import Alert, detect_high_fuel_use, detect_trip_alerts, fuel_already_explained
 from .fleet import VESSELS
 from .geo import bearing_deg, haversine_nm
@@ -54,7 +54,13 @@ def build(seed: int) -> list[TripResult]:
     results = []
     for plan in plan_month(seed):
         samples = simulate_trip(
-            plan.vessel, plan.route, plan.sea, plan.anomalies, trip_rng(seed, plan.id), plan.wear
+            plan.vessel,
+            plan.route,
+            plan.sea,
+            plan.anomalies,
+            trip_rng(seed, plan.id),
+            plan.wear,
+            plan.pushing,
         )
         results.append(
             TripResult(
@@ -66,16 +72,16 @@ def build(seed: int) -> list[TripResult]:
             )
         )
 
-    # Whole-trip rule: compare each trip with the usual fuel per mile of its vessel.
+    # Whole-trip rule: compare each trip with the usual efficiency of its vessel.
     for vessel_id in VESSELS:
         own = [r for r in results if r.plan.vessel.id == vessel_id]
         if not own:
             continue
-        median = statistics.median(r.fuel_per_nm for r in own)
+        median = statistics.median(r.efficiency for r in own)
         for result in own:
             if fuel_already_explained(result.alerts):
                 continue
-            result.alerts += detect_high_fuel_use(result.fuel_per_nm, median, result.samples)
+            result.alerts += detect_high_fuel_use(result.efficiency, median, result.samples)
     return results
 
 
@@ -159,6 +165,7 @@ def summary(result: TripResult) -> dict:
         "maxSpeedKn": max(samples.speed_kn),
         "fuelL": round(result.fuel_l),
         "fuelPerNm": round(result.fuel_per_nm, 2),
+        "efficiency": round(result.efficiency, 3),
         "seaState": plan.sea.name,
         "safeSpeedKn": safe_speed_kn(plan.vessel, plan.sea),
         "maxImpactG": max(samples.impact_g),
@@ -282,6 +289,7 @@ def write_dataset(seed: int, out: Path) -> list[TripResult]:
     newest_first = sorted(results, key=lambda r: r.plan.departure, reverse=True)
     _write(out / "trips.json", [summary(r) for r in newest_first], pretty=True)
     _write(out / "maintenance.json", maintenance_json(trends(results)), pretty=True)
+    _write(out / "weekly.json", weekly.weekly_json(results), pretty=True)
     _write(out / "fleet-tracks.json", fleet_tracks(results), pretty=False)
     _write(out / "alerts.json", all_alerts(results), pretty=False)
     for result in results:

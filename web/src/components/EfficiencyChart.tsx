@@ -49,7 +49,7 @@ export function EfficiencyChart({ rows, alertRatio }: EfficiencyChartProps) {
         width={width}
         height={height}
         role="group"
-        aria-label="Fuel per nautical mile on each trip, compared with the usual for that vessel"
+        aria-label="Fuel burned on each trip against what the boat should need at the speeds sailed, compared with the usual for that vessel"
         className="block overflow-visible"
       >
         {ticks.map((tick) => (
@@ -114,7 +114,7 @@ export function EfficiencyChart({ rows, alertRatio }: EfficiencyChartProps) {
                 const cx = x(point.ratio);
                 const cy = centre + jitter(i);
                 const flagged = point.ratio > alertRatio;
-                const label = `${row.vessel.name}, ${formatDate(point.trip.departure)}: ${formatNumber(point.trip.fuelPerNm, 1)} litres per nautical mile, ${percentVsUsual(point.ratio)} compared with usual${flagged ? ", high fuel use alert" : ""}`;
+                const label = `${row.vessel.name}, ${formatDate(point.trip.departure)}: ${percentVsUsual(point.ratio)} fuel compared with usual for the speeds sailed, ${formatNumber(point.trip.fuelPerNm, 1)} litres per nautical mile${flagged ? ", high fuel use alert" : ""}`;
                 return (
                   <Link
                     key={point.trip.id}
@@ -163,8 +163,8 @@ export function EfficiencyChart({ rows, alertRatio }: EfficiencyChartProps) {
           <p className="font-semibold text-ink">{formatDate(hover.point.trip.departure)}</p>
           <p className="text-muted">{hover.point.trip.routeName}</p>
           <p className="mt-1 tabular-nums">
-            {formatNumber(hover.point.trip.fuelPerNm, 1)} L per nm ·{" "}
-            {percentVsUsual(hover.point.ratio)} vs usual
+            {percentVsUsual(hover.point.ratio)} vs usual ·{" "}
+            {formatNumber(hover.point.trip.fuelPerNm, 1)} L per nm
           </p>
         </div>
       )}

@@ -1,15 +1,26 @@
 import { lazy, Suspense } from "react";
 import { Link } from "react-router";
-import { useFleetTracks, useMaintenance, useMeta, useTrips, useVessels } from "../api/data";
+import {
+  useAlerts,
+  useFleetTracks,
+  useMaintenance,
+  useMeta,
+  useTrips,
+  useVessels,
+  useWeekly,
+} from "../api/data";
 import { EfficiencyChart } from "../components/EfficiencyChart";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { Sparkline } from "../components/Sparkline";
+import { StartHere } from "../components/StartHere";
 import { StatTile } from "../components/StatTile";
+import { WeeklySection } from "../components/WeeklySection";
 import { EmptyMessage, ErrorMessage, LoadingMessage } from "../components/StatusMessage";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { alertLabel } from "../lib/alerts";
 import { efficiencyByVessel, hasAlerts, statsByVessel, totals } from "../lib/fleetStats";
 import { formatDate, formatDateTime, formatNumber } from "../lib/format";
+import { tourStops } from "../lib/tour";
 
 const RECENT_ALERTS = 6;
 
@@ -29,6 +40,8 @@ export function FleetPage() {
   const maintenanceQuery = useMaintenance();
   // The map has its own loading state: the page does not wait for it.
   const fleetQuery = useFleetTracks();
+  const weeklyQuery = useWeekly();
+  const alertsQuery = useAlerts();
 
   const failed = [vesselsQuery, tripsQuery, metaQuery, maintenanceQuery].find((q) => q.isError);
   if (failed) {
@@ -94,6 +107,12 @@ export function FleetPage() {
           />
         </dl>
       </section>
+
+      {alertsQuery.data && (
+        <StartHere
+          stops={tourStops(alertsQuery.data, maintenanceQuery.data, weeklyQuery.data, vessels)}
+        />
+      )}
 
       <section aria-labelledby="map-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -255,14 +274,23 @@ export function FleetPage() {
         </section>
       </div>
 
+      {weeklyQuery.data && (
+        <WeeklySection
+          weekly={weeklyQuery.data}
+          vessels={vessels}
+          impactLimitG={meta.rules.impactLimitG}
+        />
+      )}
+
       <section aria-labelledby="efficiency-title">
         <h2 id="efficiency-title" className="text-xl font-bold">
           Fuel use per trip
         </h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          Fuel per nautical mile on each trip, compared with the usual (median) for that vessel.
-          Vessels burn very different amounts, so this shows which trips were unusual for their own
-          boat. Select a dot to open the trip.
+          Fuel burned on each trip against what the boat should need at the speeds it sailed,
+          compared with the usual (median) for that vessel. Speed is taken out, so a dot far to the
+          right points at the boat (a fouled hull, a damaged propeller), not at how fast it went.
+          Select a dot to open the trip.
         </p>
         <div className="mt-4 rounded-2xl border border-line p-4">
           <EfficiencyChart

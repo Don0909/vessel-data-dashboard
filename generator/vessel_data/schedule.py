@@ -64,6 +64,14 @@ WEAR_MIN_TRIPS = 15
 WEAR_START_DAYS = (8, 14)
 WEAR_FINAL = (0.09, 0.12)
 
+# A habit that changes: for the first two weeks Lundi's skipper keeps the throttle up in
+# moderate seas, above the speed guidance, and some of those trips slam into the waves.
+# From the change day on, the skipper sails at the guidance. The weekly view should show
+# both numbers fall together. It has its own random generator, so it changes no other trip.
+HABIT_VESSEL = "lundi"
+HABIT_UNTIL_DAY = 14  # days 0-13: 1 to 14 November
+HABIT_SLAM_CHANCE = 0.5
+
 
 @dataclass
 class TripPlan:
@@ -74,6 +82,7 @@ class TripPlan:
     sea: SeaState
     anomalies: list[Anomaly] = field(default_factory=list)
     wear: float = 0.0  # extra fuel burn from slow wear, as a fraction (0.05 = 5 % more)
+    pushing: bool = False  # sails its cruising legs above the safe speed for the seas
 
 
 def _at(day: int, hour: int, minute: int, jitter_min: int, rng: random.Random) -> datetime:
@@ -116,7 +125,27 @@ def plan_month(seed: int) -> list[TripPlan]:
     trips.sort(key=lambda t: (t.departure, t.id))
     _plant_anomalies(trips, rng)
     _plant_wear(trips, rng)
+    _plant_habit(trips, random.Random(f"{seed}:habit"))
     return trips
+
+
+def _plant_habit(trips: list[TripPlan], rng: random.Random) -> None:
+    for trip in trips:
+        day = (trip.departure - PERIOD_START).days
+        if trip.vessel.id != HABIT_VESSEL or day >= HABIT_UNTIL_DAY:
+            continue
+        if trip.sea.name != "moderate" or trip.anomalies:
+            continue
+        trip.pushing = True
+        if rng.random() < HABIT_SLAM_CHANCE:
+            trip.anomalies.append(
+                Anomaly(
+                    kind="slamming",
+                    start_step=cruising_step(trip, rng),
+                    steps=rng.choice((3, 5, 7)),
+                    magnitude=round(rng.uniform(3.2, 4.4), 1),
+                )
+            )
 
 
 def _plant_wear(trips: list[TripPlan], rng: random.Random) -> None:

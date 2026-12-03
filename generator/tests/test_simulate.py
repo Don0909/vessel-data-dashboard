@@ -10,6 +10,7 @@ from vessel_data.simulate import (
     SEA_STATES,
     Anomaly,
     estimated_steps,
+    over_safe_speed,
     safe_speed_kn,
     simulate_trip,
 )
@@ -27,9 +28,14 @@ CASES = (
 )
 
 
-def run(vessel_id="kria", route_id="rvk-akr", sea="moderate", anomalies=(), seed=1):
+def run(vessel_id="kria", route_id="rvk-akr", sea="moderate", anomalies=(), seed=1, pushing=False):
     return simulate_trip(
-        VESSELS[vessel_id], ROUTES[route_id], SEA_STATES[sea], list(anomalies), random.Random(seed)
+        VESSELS[vessel_id],
+        ROUTES[route_id],
+        SEA_STATES[sea],
+        list(anomalies),
+        random.Random(seed),
+        pushing=pushing,
     )
 
 
@@ -85,6 +91,22 @@ class SimulateTest(unittest.TestCase):
                 self.assertLess(max(samples.speed_kn), vessel.max_speed_kn, route_id)
                 self.assertLess(max(abs(r) for r in samples.roll_deg), 20, route_id)
                 self.assertLess(max(samples.impact_g), 3.0, route_id)
+
+    def test_skippers_keep_to_the_speed_guidance(self):
+        for vessel_id, route_id in CASES:
+            vessel = VESSELS[vessel_id]
+            for sea in ("moderate", "rough"):
+                samples = run(vessel_id, route_id, sea=sea)
+                under_way, over = over_safe_speed(samples.speed_kn, safe_speed_kn(vessel, SEA_STATES[sea]))
+                self.assertGreater(under_way, 0, route_id)
+                self.assertEqual(over, 0, (route_id, sea))
+
+    def test_a_pushing_skipper_sails_above_the_guidance_without_hard_hits(self):
+        samples = run("lundi", "rvk-islands", pushing=True)
+        under_way, over = over_safe_speed(samples.speed_kn, safe_speed_kn(VESSELS["lundi"], SEA_STATES["moderate"]))
+        self.assertGreater(over / under_way, 0.15)
+        self.assertLess(max(samples.speed_kn), VESSELS["lundi"].max_speed_kn)
+        self.assertLess(max(samples.impact_g), 3.0)
 
     def test_track_length_is_close_to_the_route_length(self):
         for vessel_id, route_id in CASES:

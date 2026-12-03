@@ -28,6 +28,8 @@ export interface TripSummary {
   maxSpeedKn: number;
   fuelL: number;
   fuelPerNm: number;
+  /** Fuel burned ÷ fuel the reference curve expects at the speeds sailed: 1.0 is a healthy boat. */
+  efficiency: number;
   seaState: SeaState;
   /** Speed guidance for this vessel in this trip's seas. */
   safeSpeedKn: number;
@@ -100,6 +102,39 @@ export interface VesselMaintenance {
     perWeekPct: number;
     message: string;
   } | null;
+}
+
+/** One block of days in weekly.json; the last one is nine days long. */
+export interface WeekRange {
+  number: number;
+  start: string;
+  end: string;
+  days: number;
+}
+
+export interface WeekNumbers {
+  trips: number;
+  /** Share of the readings under way more than 1 kn above the safe speed; null with no trips. */
+  overSafePct: number | null;
+  /** Readings of 3 g or more. */
+  hardHits: number;
+}
+
+/** A clear change between the first and second half of the month, written by the generator. */
+export interface WeeklyFinding {
+  vesselId: string;
+  overSafePctBefore: number;
+  overSafePctAfter: number;
+  hardHitsBefore: number;
+  hardHitsAfter: number;
+  message: string;
+}
+
+export interface Weekly {
+  weeks: WeekRange[];
+  fleet: WeekNumbers[];
+  vessels: { vesselId: string; weeks: WeekNumbers[] }[];
+  findings: WeeklyFinding[];
 }
 
 export interface DatasetMeta {
