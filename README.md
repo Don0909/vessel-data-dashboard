@@ -6,6 +6,8 @@ A month of simulated boat trips around Faxaflói bay, Iceland, turned into the t
 
 **Live demo:** https://don0909.github.io/vessel-data-dashboard/ (the "Start here" card on the first page is a one-minute tour) · **Product notes:** [docs/product.md](docs/product.md): who it is for, what each screen should change, what I would measure and what comes next.
 
+**Related project:** [Iceland Excursions](https://github.com/Don0909/reservas-excursiones-islandia) ([operator dashboard demo](https://don0909.github.io/reservas-excursiones-islandia/operator)), a full-stack booking app for day tours in the same bay. Its operator dashboard looks at the sea from the bookings side: which whale watching and RIB departures the forecast may cancel, and how many guests to contact.
+
 > **Demo project.** Logn is not a real product. Every vessel, trip and reading is produced by the Python generator in this repository; the vessels are fictional and not affiliated with any real company or boat.
 
 ![A 20-second tour: the fleet overview with the Start here card, the fleet map, a hard hit opened as a replay where the boat crosses the impact stretch, the week-by-week view, the live page, then the helm view at night and in daylight](docs/demo.gif)
