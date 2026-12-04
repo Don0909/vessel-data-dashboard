@@ -23,6 +23,19 @@ describe("Layout", () => {
     );
   });
 
+  it("links to the related booking app project in a new tab", () => {
+    renderAt("/");
+    const link = within(screen.getByRole("contentinfo")).getByRole("link", {
+      name: "Iceland Excursions, a booking app",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://don0909.github.io/reservas-excursiones-islandia/operator",
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noreferrer");
+  });
+
   it("marks the current section in every navigation", () => {
     renderAt("/trips");
     // The sidebar (wide screens) and the top bar (phones) are both in the page; CSS shows one.

@@ -169,6 +169,18 @@ export function Layout() {
           <footer className="mx-auto max-w-7xl px-4 pb-8 text-xs text-muted lg:px-8">
             Map data © OpenStreetMap contributors.
             <span className="lg:hidden"> Times are Iceland time (UTC).</span>
+            <span className="mt-2 block">
+              Related project:{" "}
+              <a
+                className="text-link underline"
+                href="https://don0909.github.io/reservas-excursiones-islandia/operator"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Iceland Excursions, a booking app
+              </a>{" "}
+              whose operator dashboard turns the sea forecast into the bookings to contact.
+            </span>
           </footer>
         </div>
       </div>
