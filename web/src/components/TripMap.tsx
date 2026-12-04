@@ -9,6 +9,7 @@ import {
   impactStops,
   progressAlong,
   trackCoords,
+  trackPaint,
   type AlertSegment,
   type ImpactLevel,
 } from "./map/geometry";
@@ -93,12 +94,8 @@ function TripMap3D({
       over: token("critical"),
     };
     const stops = impactStops(progressAlong(coords), samples.impactG, impactLimitG);
-    const gradient = [
-      "step",
-      ["line-progress"],
-      colour[stops[0]?.[1] ?? "low"],
-      ...stops.slice(1).flatMap(([at, level]) => [at, colour[level]]),
-    ] as unknown as ExpressionSpecification;
+    const linePaint = trackPaint(stops, colour) as
+      { "line-color": string } | { "line-gradient": ExpressionSpecification };
 
     map.addSource("track", {
       type: "geojson",
@@ -144,7 +141,7 @@ function TripMap3D({
       type: "line",
       source: "track",
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-width": 4, "line-gradient": gradient },
+      paint: { "line-width": 4, ...linePaint },
     });
     map.addLayer({
       id: "alert-points",

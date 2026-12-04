@@ -8,6 +8,7 @@ import {
   progressAlong,
   projectFlat,
   trackCoords,
+  trackPaint,
 } from "./geometry";
 
 describe("map geometry", () => {
@@ -80,5 +81,29 @@ describe("map geometry", () => {
       [0.5, "over"],
       [0.75, "low"],
     ]);
+  });
+
+  describe("trackPaint", () => {
+    const colour = { low: "blue", raised: "orange", over: "red" };
+
+    it("paints a trip that never changes level in one colour, as most trips are", () => {
+      expect(trackPaint([[0, "low"]], colour)).toEqual({ "line-color": "blue" });
+      expect(trackPaint([], colour)).toEqual({ "line-color": "blue" });
+    });
+
+    it("changes colour along the line where the level changes", () => {
+      expect(
+        trackPaint(
+          [
+            [0, "low"],
+            [0.5, "over"],
+            [0.75, "low"],
+          ],
+          colour,
+        ),
+      ).toEqual({
+        "line-gradient": ["step", ["line-progress"], "blue", 0.5, "red", 0.75, "blue"],
+      });
+    });
   });
 });
