@@ -28,7 +28,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            mobile/package-lock.json
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -42,6 +44,12 @@ jobs:
       - run: npm run build:pages
       # GitHub Pages serves 404.html for unknown paths, so deep links open the app.
       - run: cp dist/index.html dist/404.html
+      # The phone app (Expo) is published next to the console, under /mobile.
+      - name: Build the mobile app for the web
+        working-directory: mobile
+        run: |
+          npm ci
+          npx expo export --platform web --output-dir ../web/dist/mobile
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
