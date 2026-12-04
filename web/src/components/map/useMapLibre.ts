@@ -13,7 +13,7 @@ export interface MapOptions {
   bounds: Bounds;
   pitch?: number;
   bearing?: number;
-  /** How much taller the mountains look; 1 is real height. */
+  /** How much taller the mountains look; 1 is real height, 0 shades the land without raising it. */
   exaggeration?: number;
   padding?: number;
   /** Come closer once tilted (the tilt shows more sea at the top). Off when every edge matters. */
@@ -22,7 +22,8 @@ export interface MapOptions {
 
 /**
  * Creates a MapLibre map in `container` with the Logn colours and 3D relief, and
- * removes it when the component goes away. `map` is null until the style has loaded.
+ * removes it when the component goes away. `map` is null until the style has loaded
+ * (the base tiles may still be arriving).
  */
 export function useMapLibre(container: RefObject<HTMLDivElement | null>, options: MapOptions) {
   const [map, setMap] = useState<MapLibreMap | null>(null);
@@ -51,7 +52,10 @@ export function useMapLibre(container: RefObject<HTMLDivElement | null>, options
       // phones one finger scrolls the page while two fingers move the map.
       cooperativeGestures: true,
     });
-    instance.on("load", () => {
+    // "style.load" comes as soon as the style is ready; "load" waits for every visible tile,
+    // which left the map empty for seconds on a slow connection. Our lines and markers do not
+    // need the base tiles, so they appear first and the coast fills in around them.
+    instance.once("style.load", () => {
       // Credits stay one click away instead of covering the bottom of a small map.
       container.current
         ?.querySelector(".maplibregl-ctrl-attrib")
