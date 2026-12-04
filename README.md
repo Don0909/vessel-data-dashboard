@@ -4,7 +4,7 @@
 
 A month of simulated boat trips around Faxaflói bay, Iceland, turned into the two screens a small fleet needs: a **console** for the manager on shore and a **helm view** for the skipper on board. Python simulates the trips and decides every alert; a React app shows them on a 3D map, replays any trip, plays the fleet live on today's clock and shows week by week whether things are getting better.
 
-**Live demo:** https://don0909.github.io/vessel-data-dashboard/ (the "Start here" card on the first page is a one-minute tour) · **Product notes:** [docs/product.md](docs/product.md): who it is for, what each screen should change, what I would measure and what comes next.
+**Live demo:** https://don0909.github.io/vessel-data-dashboard/ (the "Start here" card on the first page is a one-minute tour) · **Phone app:** https://don0909.github.io/vessel-data-dashboard/mobile/ · **Product notes:** [docs/product.md](docs/product.md): who it is for, what each screen should change, what I would measure and what comes next.
 
 **Related project:** [Iceland Excursions](https://github.com/Don0909/reservas-excursiones-islandia) ([operator dashboard demo](https://don0909.github.io/reservas-excursiones-islandia/operator)), a full-stack booking app for day tours in the same bay. Its operator dashboard looks at the sea from the bookings side: which whale watching and RIB departures the forecast may cancel, and how many guests to contact.
 
@@ -74,6 +74,21 @@ One vessel gets slow wear on purpose: from a random day in the second week its h
 
 Short dips of up to a minute do not split one problem into two alerts. The key test checks that, for several seeds, **every planted problem raises exactly its alert and no trip raises any other**. The same seed always writes byte-identical files. The data itself is not kept in git: only the SHA-256 hash of every file is (`generator/data-manifest.json`), and CI fails if the generator no longer produces exactly those files. The deploy generates the data fresh and runs the same check.
 
+## Phone app
+
+`mobile/` is the same fleet in a phone app for the manager away from the desk, built with Expo and React Native. **Web version:** https://don0909.github.io/vessel-data-dashboard/mobile/ (open it on a phone, or with the browser's phone view).
+
+| Fleet | Alerts | Alert |
+| --- | --- | --- |
+| ![Fleet on a phone: the month in four figures, the vessel that needs a hull check and every vessel with its hard hits](docs/screenshots/mobile-fleet.jpg) | ![Alerts on a phone: filters by severity and vessel, then every alert with its badge, vessel and message](docs/screenshots/mobile-alerts.jpg) | ![One alert on a phone: the trip drawn north up with the alert stretch in red, and speed over the trip with the 30 kn limit](docs/screenshots/mobile-alert.jpg) |
+
+- **Fleet:** the month in four figures, the vessels that need a check first, then every vessel with its status and hard hits. A vessel opens its alerts.
+- **Alerts:** filtered by severity or vessel, newest first.
+- **Alert:** the message, the trip drawn north up with the alert's stretch in red, the reading behind the alert over the whole trip with its limit, and the peak, limit, duration and sea.
+- **No signal, still useful.** Every file is kept on the phone after it loads. Without a connection the app shows the last copy and says how old it is, instead of an empty screen.
+
+It reads the same JSON files the console publishes and imports the console's types and helpers from `web/src` (fleet totals, alert labels and filters, date formats) instead of copying them, so both apps count and word things the same way. The charts are SVG drawn by hand with `react-native-svg`; there is no map: the track drawing is enough to see where something happened, and it needs no map library, tiles or key.
+
 ## Running it
 
 Requirements: Python 3.12 and Node.js 26 (pinned in `.nvmrc`).
@@ -95,6 +110,8 @@ npm run dev                            # http://localhost:5173
 
 Other commands in `web/`: `npm run data` (same as the generator line above), `npm run test`, `npm run lint`, `npm run format:check`, `npm run build`, `npm run size` (after a build: the first page load against its budget) and `npm run e2e` (Playwright; run `npx playwright install chromium` once first).
 
+Phone app, in `mobile/`: `npm ci`, then `npm start` (scan the QR code with Expo Go) or `npm run web`. Also `npm run test`, `npm run lint`, `npm run typecheck`, `npm run format:check` and `npm run build:web`.
+
 If you change the generator on purpose, update the hashes with `python3 -m vessel_data --seed 42 --write-manifest data-manifest.json` and commit them.
 
 ## Tech stack
@@ -105,6 +122,7 @@ If you change the generator on purpose, update the hashes with `python3 -m vesse
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query     |
 | Map      | MapLibre GL in 3D: OpenFreeMap vector tiles (OpenStreetMap data) and open Terrarium elevation tiles, no API key; a flat SVG drawing when WebGL is missing |
 | Charts   | Hand-built SVG with `d3-scale` and `d3-shape`                           |
+| Phone    | Expo, React Native, Expo Router, `react-native-svg`, AsyncStorage for the offline copy; Jest and React Native Testing Library |
 | Design   | Screens drafted in Google Stitch; colours from Wada Sanzo's *A Dictionary of Color Combinations* |
 | Quality  | Vitest, Testing Library, Playwright (desktop, phone and no-WebGL runs), axe accessibility checks, a size budget, ESLint, Prettier, GitHub Actions, GitHub Pages |
 
@@ -131,6 +149,7 @@ If you change the generator on purpose, update the hashes with `python3 -m vesse
 - The live page and the helm view replay simulated trips on today's clock; nothing is connected to a boat.
 - Readings every 30 seconds are too coarse for real roll and pitch, which change within seconds.
 - The 3D map needs WebGL and a few hundred kilobytes; on old phones it is slower.
+- The phone app has been tested in the browser and with Jest, not yet on a real iPhone or Android phone through Expo Go; there are no push notifications.
 - Next, in order (more in [docs/product.md](docs/product.md)): acknowledging alerts with a note, a weekly summary sent to the manager, real ingestion from an on-board logger, a page for each skipper, and the helm view as an offline tablet app.
 
 ## AI-assisted development
