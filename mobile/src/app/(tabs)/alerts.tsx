@@ -18,11 +18,13 @@ import {
 } from "../../components/ui";
 import { useAlerts, useVessels } from "../../data/queries";
 import { offlineSince } from "../../lib/offline";
+import { useWebTitle } from "../../lib/useWebTitle";
 import { colors, space } from "../../theme";
 
 const severities: (Severity | null)[] = [null, "critical", "warning"];
 
 export default function AlertsScreen() {
+  useWebTitle("Alerts | Logn Mobile");
   // Filters live in the route, like the web console's URL, so a vessel row can open its alerts.
   const params = useLocalSearchParams<{ vessel?: string; severity?: string }>();
   const alerts = useAlerts();

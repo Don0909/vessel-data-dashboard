@@ -25,6 +25,17 @@ export function alertRange(
 }
 
 /**
+ * How long an alert lasted, worded like the generator's messages: every reading in the window
+ * counts for one sampling interval, so readings from 13:52:30 to 13:56:30 make "4.5 min".
+ */
+export function alertDuration(t: number[], alert: Pick<TripAlert, "startS" | "endS">): string {
+  const [first, last] = alertRange(t, alert);
+  const intervalS = t.length > 1 ? t[1] - t[0] : 30;
+  const minutes = Math.round(((last - first + 1) * intervalS) / 6) / 10;
+  return `${minutes} min`;
+}
+
+/**
  * Fits the track into the box with north up. Longitude is scaled by the cosine of the
  * latitude so the shape is not stretched sideways at 64° N.
  */

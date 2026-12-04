@@ -18,11 +18,13 @@ import {
 import { useMaintenance, useTrips, useVessels } from "../../data/queries";
 import { fleetSummary } from "../../lib/fleet";
 import { offlineSince } from "../../lib/offline";
+import { useWebTitle } from "../../lib/useWebTitle";
 import { colors, space } from "../../theme";
 
 const month = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export default function FleetScreen() {
+  useWebTitle("Fleet | Logn Mobile");
   const vessels = useVessels();
   const trips = useTrips();
   const maintenance = useMaintenance();

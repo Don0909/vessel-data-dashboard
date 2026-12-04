@@ -110,7 +110,7 @@ describe("Alert detail", () => {
     expect(screen.getByLabelText(/Track of the trip from Reykjavík to Reykjavík/)).toBeTruthy();
     expect(screen.getByText("- - Limit 30 kn")).toBeTruthy();
     expect(screen.getByText("32.8 kn")).toBeTruthy();
-    expect(screen.getByText("1 min")).toBeTruthy();
+    expect(screen.getByText("1.5 min")).toBeTruthy();
   });
 
   it("says so when the alert does not exist", async () => {

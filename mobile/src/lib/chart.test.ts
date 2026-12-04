@@ -1,5 +1,5 @@
 import type { TripAlert, TripSamples } from "@web/types/data";
-import { alertRange, chartFor, projectTrack, scaleSeries, toPath } from "./chart";
+import { alertDuration, alertRange, chartFor, projectTrack, scaleSeries, toPath } from "./chart";
 
 const box = { width: 200, height: 100, pad: 10 };
 
@@ -32,6 +32,15 @@ describe("projectTrack", () => {
   it("does not divide by zero for a boat that never moved", () => {
     const points = projectTrack([64.1, 64.1], [-22, -22], box);
     expect(points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
+  });
+});
+
+describe("alertDuration", () => {
+  it("counts one sampling interval per reading, like the alert messages", () => {
+    // Readings at 930 s to 1170 s are nine readings of 30 s: "4.5 min".
+    const t = Array.from({ length: 60 }, (_, i) => i * 30);
+    expect(alertDuration(t, { startS: 930, endS: 1170 })).toBe("4.5 min");
+    expect(alertDuration(t, { startS: 60, endS: 60 })).toBe("0.5 min");
   });
 });
 

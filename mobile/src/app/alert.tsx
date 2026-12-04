@@ -1,5 +1,5 @@
 import { alertLabel } from "@web/lib/alerts";
-import { formatDateTime, formatDuration, formatNumber, formatTime } from "@web/lib/format";
+import { formatDateTime, formatNumber, formatTime } from "@web/lib/format";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 import { Screen } from "../components/Screen";
@@ -13,7 +13,9 @@ import {
   styles,
 } from "../components/ui";
 import { useAlerts, useTrip, useVessels } from "../data/queries";
+import { alertDuration } from "../lib/chart";
 import { offlineSince } from "../lib/offline";
+import { useWebTitle } from "../lib/useWebTitle";
 import { colors, space } from "../theme";
 
 export default function AlertScreen() {
@@ -23,6 +25,12 @@ export default function AlertScreen() {
   const fleetAlert = alerts.data?.data.find((a) => a.id === id);
   const trip = useTrip(fleetAlert?.tripId);
   const queries = [alerts, vessels, trip];
+  const vesselName = vessels.data?.data.find((v) => v.id === fleetAlert?.vesselId)?.name;
+  useWebTitle(
+    fleetAlert
+      ? `${alertLabel[fleetAlert.type]} on ${vesselName ?? fleetAlert.vesselId} | Logn Mobile`
+      : "Alert | Logn Mobile",
+  );
 
   const failed = queries.find((q) => q.isError);
   if (failed) {
@@ -76,7 +84,7 @@ export default function AlertScreen() {
           <Stat label="Limit" value={`${formatNumber(alert.threshold, decimals)} ${alert.unit}`} />
           <Stat
             label="Duration"
-            value={wholeTrip ? "Whole trip" : formatDuration((alert.endS - alert.startS) / 60)}
+            value={wholeTrip ? "Whole trip" : alertDuration(detail.samples.t, alert)}
           />
           <Stat
             label="Sea"
