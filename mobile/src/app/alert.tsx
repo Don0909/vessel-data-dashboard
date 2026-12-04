@@ -1,0 +1,90 @@
+import { alertLabel } from "@web/lib/alerts";
+import { formatDateTime, formatDuration, formatNumber, formatTime } from "@web/lib/format";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { Text, View } from "react-native";
+import { Screen } from "../components/Screen";
+import { AlertChart, TrackDrawing } from "../components/TripCharts";
+import {
+  ErrorMessage,
+  Loading,
+  OfflineBanner,
+  SeverityBadge,
+  Stat,
+  styles,
+} from "../components/ui";
+import { useAlerts, useTrip, useVessels } from "../data/queries";
+import { offlineSince } from "../lib/offline";
+import { colors, space } from "../theme";
+
+export default function AlertScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const alerts = useAlerts();
+  const vessels = useVessels();
+  const fleetAlert = alerts.data?.data.find((a) => a.id === id);
+  const trip = useTrip(fleetAlert?.tripId);
+  const queries = [alerts, vessels, trip];
+
+  const failed = queries.find((q) => q.isError);
+  if (failed) {
+    return (
+      <ErrorMessage
+        message={failed.error?.message ?? "The data could not be loaded."}
+        onRetry={() => queries.forEach((q) => void q.refetch())}
+      />
+    );
+  }
+  if (!alerts.data || !vessels.data) return <Loading />;
+  if (!fleetAlert) {
+    return (
+      <ErrorMessage message="This alert does not exist." onRetry={() => void alerts.refetch()} />
+    );
+  }
+  if (!trip.data) return <Loading />;
+
+  const detail = trip.data.data;
+  const alert = detail.alerts.find((a) => a.id === fleetAlert.id) ?? fleetAlert;
+  const vessel = vessels.data.data.find((v) => v.id === fleetAlert.vesselId);
+  const decimals = alert.unit === "kn" || alert.unit === "°" ? 1 : 2;
+  const wholeTrip = alert.type === "high_fuel_use";
+
+  return (
+    <Screen edges={["bottom"]}>
+      <Stack.Screen options={{ title: alertLabel[alert.type] }} />
+      <OfflineBanner savedAt={offlineSince(queries.map((q) => q.data))} />
+
+      <View style={{ gap: space.sm, marginBottom: space.lg }}>
+        <SeverityBadge severity={alert.severity} />
+        <Text
+          accessibilityRole="header"
+          style={{ color: colors.ink, fontSize: 20, fontWeight: "700" }}
+        >
+          {alert.message}
+        </Text>
+        <Text style={styles.small}>
+          {vessel?.name ?? fleetAlert.vesselId} · {detail.trip.routeName} ·{" "}
+          {wholeTrip
+            ? formatDateTime(detail.trip.departure)
+            : `${formatDateTime(alert.start)}–${formatTime(alert.end)}`}
+        </Text>
+      </View>
+
+      <View style={{ gap: space.md }}>
+        <TrackDrawing detail={detail} alert={alert} />
+        <AlertChart detail={detail} alert={alert} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          <Stat label="Peak" value={`${formatNumber(alert.peak, decimals)} ${alert.unit}`} />
+          <Stat label="Limit" value={`${formatNumber(alert.threshold, decimals)} ${alert.unit}`} />
+          <Stat
+            label="Duration"
+            value={wholeTrip ? "Whole trip" : formatDuration((alert.endS - alert.startS) / 60)}
+          />
+          <Stat
+            label="Sea"
+            value={detail.trip.seaState}
+            detail={`Safe speed ${detail.trip.safeSpeedKn} kn`}
+          />
+        </View>
+      </View>
+    </Screen>
+  );
+}
