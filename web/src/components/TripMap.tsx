@@ -81,7 +81,9 @@ function TripMap3D({
     () => alertSegments(samples, alerts, intervalS),
     [samples, alerts, intervalS],
   );
-  const map = useMapLibre(container, { bounds });
+  // The track is what this map is for, so the land is shaded but not raised: raised islands
+  // hid stretches of the track behind them from the tilted camera.
+  const map = useMapLibre(container, { bounds, exaggeration: 0 });
 
   // Track coloured by impact level, alert marks, departure and arrival. The map is
   // made once per trip, so the layers are added once too.

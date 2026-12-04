@@ -41,7 +41,11 @@ export function applyTheme(map: MapLibreMap) {
   }
 }
 
-/** 3D relief from elevation tiles, shaded in the theme's colours. */
+/**
+ * Relief from elevation tiles, shaded in the theme's colours. With an exaggeration above 0 the
+ * land is also raised in 3D; with 0 it is only shaded, and lines on the sea are never hidden
+ * behind an island seen from the tilted camera.
+ */
 export function addTerrain(map: MapLibreMap, exaggeration: number) {
   map.addSource("terrain", {
     type: "raster-dem",
@@ -67,7 +71,7 @@ export function addTerrain(map: MapLibreMap, exaggeration: number) {
     // would grey out the sea in patches. Only land is shaded.
     "water",
   );
-  map.setTerrain({ source: "terrain", exaggeration });
+  if (exaggeration > 0) map.setTerrain({ source: "terrain", exaggeration });
 }
 
 export function supportsWebGL(): boolean {
