@@ -34,7 +34,7 @@ const alerts: FleetAlert[] = [
   },
 ];
 
-function renderAt(realTime: string) {
+function renderAt(realTime: string, path = "/live") {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(realTime));
   vi.stubGlobal(
@@ -61,7 +61,7 @@ function renderAt(realTime: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <LivePage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -101,5 +101,37 @@ describe("LivePage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Skip to Kría's departure" }));
     const saved = JSON.parse(sessionStorage.getItem("logn:live-clock") ?? "{}");
     expect(saved.anchorSim).toBe(Date.parse("2026-11-04T08:03:00Z") - 20_000);
+  });
+
+  it("selects a boat from the list: its card, the helm link, and Escape or × to clear it", async () => {
+    const user = userEvent.setup();
+    renderAt("2026-12-02T08:20:00Z");
+    const atSea = await screen.findByRole("region", { name: /At sea now/ });
+    const show = await within(atSea).findByRole("button", { name: "Show on the map" });
+    expect(show).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(show);
+    const card = screen.getByRole("region", { name: "Kría" });
+    expect(within(card).getByRole("link", { name: "Open the helm view" })).toHaveAttribute(
+      "href",
+      `/helm/${detail.trip.id}?live=1`,
+    );
+    expect(within(card).getByText(/Hardest hit so far/)).toBeInTheDocument();
+    expect(within(atSea).getByRole("button", { name: "Shown on the map" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Kría" })).not.toBeInTheDocument();
+
+    await user.click(within(atSea).getByRole("button", { name: "Show on the map" }));
+    await user.click(screen.getByRole("button", { name: "Clear the selection" }));
+    expect(screen.queryByRole("region", { name: "Kría" })).not.toBeInTheDocument();
+  });
+
+  it("opens with a boat selected from the address", async () => {
+    renderAt("2026-12-02T08:20:00Z", `/live?boat=${detail.trip.id}`);
+    expect(await screen.findByRole("region", { name: "Kría" })).toBeInTheDocument();
   });
 });
