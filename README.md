@@ -4,7 +4,7 @@
 
 A month of simulated boat trips around Faxaflói bay, Iceland, turned into the two screens a small fleet needs: a **console** for the manager on shore and a **helm view** for the skipper on board, plus a **phone app** for the manager away from the desk. Python simulates the trips and decides every alert; a React app shows them on a 3D map, replays any trip, plays the fleet live on today's clock and shows week by week whether things are getting better.
 
-**Live demo:** https://don0909.github.io/vessel-data-dashboard/ (the "Start here" card on the first page is a one-minute tour) · **Phone app:** https://don0909.github.io/vessel-data-dashboard/mobile/ · **Product notes:** [docs/product.md](docs/product.md): who it is for, what each screen should change, what I would measure and what comes next.
+**Live demo:** https://don0909.github.io/vessel-data-dashboard/ (the "Start here" card on the first page is a one-minute tour) · **Phone app:** https://don0909.github.io/vessel-data-dashboard/mobile/ · **Video walkthrough (2:36, captions):** https://youtu.be/1pUqW59jmKI · **Product notes:** [docs/product.md](docs/product.md): who it is for, what each screen should change, what I would measure and what comes next.
 
 **Related project:** [Iceland Excursions](https://github.com/Don0909/reservas-excursiones-islandia) ([operator dashboard demo](https://don0909.github.io/reservas-excursiones-islandia/operator)), a full-stack booking app for day tours in the same bay. Its operator dashboard looks at the sea from the bookings side: which whale watching and RIB departures the forecast may cancel, and how many guests to contact.
 
