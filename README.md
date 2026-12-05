@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/Don0909/vessel-data-dashboard/actions/workflows/ci.yml/badge.svg)
 
-A month of simulated boat trips around Faxaflói bay, Iceland, turned into the two screens a small fleet needs: a **console** for the manager on shore and a **helm view** for the skipper on board. Python simulates the trips and decides every alert; a React app shows them on a 3D map, replays any trip, plays the fleet live on today's clock and shows week by week whether things are getting better.
+A month of simulated boat trips around Faxaflói bay, Iceland, turned into the two screens a small fleet needs: a **console** for the manager on shore and a **helm view** for the skipper on board, plus a **phone app** for the manager away from the desk. Python simulates the trips and decides every alert; a React app shows them on a 3D map, replays any trip, plays the fleet live on today's clock and shows week by week whether things are getting better.
 
 **Live demo:** https://don0909.github.io/vessel-data-dashboard/ (the "Start here" card on the first page is a one-minute tour) · **Phone app:** https://don0909.github.io/vessel-data-dashboard/mobile/ · **Product notes:** [docs/product.md](docs/product.md): who it is for, what each screen should change, what I would measure and what comes next.
 
@@ -14,21 +14,22 @@ A month of simulated boat trips around Faxaflói bay, Iceland, turned into the t
 
 | Fleet overview | Trip replay |
 | --- | --- |
-| ![Fleet overview: monthly figures, a 3D map with every trip and the hard hits, the vessel table and a maintenance warning](docs/screenshots/fleet.jpg) | ![Trip replay: 3D track coloured by impact level, the boat as an arrow, the active alert on the map, playback bar and charts](docs/screenshots/replay.jpg) |
+| ![Fleet overview: monthly figures, a 3D map with every trip and the hard hits, the vessel table and a maintenance warning](docs/screenshots/fleet.jpg) | ![Trip replay: the track coloured by impact level on a tilted map, the boat as an arrow, the active alert on the map, playback bar and charts](docs/screenshots/replay.jpg) |
 | **Helm view** | **Alerts** |
 | ![Helm view: speed over ground with the safe-speed band, last impact, heading and one message](docs/screenshots/helm.jpg) | ![Alerts list with filters in the URL](docs/screenshots/alerts.jpg) |
 | **Live (simulated)** | **Week by week** |
-| ![Live page: boats at sea on the 3D map, a hard hit that just happened, the boats out and the next departures](docs/screenshots/live.jpg) | ![Week by week: time above the safe speed and hard hits per vessel, with the finding that Lundi is sailing more safely](docs/screenshots/weekly.jpg) |
+| ![Live page: the route each boat has sailed so far, one boat selected with its route coloured by impact and its card, the boats out and the next departures](docs/screenshots/live.jpg) | ![Week by week: time above the safe speed and hard hits per vessel, with the finding that Lundi is sailing more safely](docs/screenshots/weekly.jpg) |
 
 ## What it shows
 
 - **Start here:** a one-minute guided tour built from the data itself: the hardest hit, the same moment at the helm, the slow problem, what got better, and the live view.
 - **Fleet overview:** the month in four figures; a 3D map with every trip and every hit of 3 g or more (select one to replay that moment); a vessel table with status, hard hits and a fuel-efficiency trend; a maintenance card when a vessel slowly burns more fuel than it used to; fuel use per trip against each boat's normal.
-- **Trip replay:** the track in 3D, coloured by impact level, with the boat as an arrow that turns with its heading. Play, pause and scrub at 1, 4 or 16 minutes of the trip per second; the alert in progress shows on the map; speed (with limit and safe speed), fuel, impacts and roll share one time axis. Selecting an alert jumps to it, and a link can open a trip at a given second (`?t=`) or alert (`?alert=`).
+- **Trip replay:** the track on a tilted map, coloured by impact level, with the boat as an arrow that turns with its heading. Play, pause and scrub at 1, 4 or 16 minutes of the trip per second; the alert in progress shows on the map; speed (with limit and safe speed), fuel, impacts and roll share one time axis. Selecting an alert jumps to it, and a link can open a trip at a given second (`?t=`) or alert (`?alert=`).
 - **Helm view:** a full-screen display for the skipper, readable from a couple of metres: speed over ground against the safe-speed band, the last hit against the limit, heading and a mini map, and **one message at a time**. A day mode for bright light.
 - **Week by week:** for each vessel, the share of time under way above the safe speed and the hard hits, in four blocks of the month, with a plain-language finding when both fall clearly. Alerts say what went wrong on one trip; this says whether things are getting better.
 - **Live (simulated):** Logn has no real boats, so this page plays the month on today's clock (same day of the month, same time of day). Boats at sea move on the map with the route each has sailed since leaving port, drawn faint; select a boat (on the map or in the list) to bring its route forward, coloured by impact, with its speed and a link to its helm view, and the selection stays in the URL. Readings arrive every 30 seconds, alerts appear the moment they happen, and the helm view can follow a boat on the same clock. The clock runs at 1×, 10× or 60×, and an empty sea at night offers to skip to the next departure.
 - **Alerts and trips:** every alert or trip of the month, filtered by vessel, type or severity, with the filters in the URL so a view survives a reload and can be shared.
+- **Phone app:** the fleet, the alerts and each alert's trip on a phone, still readable without signal. See [Phone app](#phone-app) below.
 
 ## How the data is made
 
