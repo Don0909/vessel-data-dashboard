@@ -10,7 +10,7 @@ A month of simulated boat trips around Faxaflói bay, Iceland, turned into the t
 
 > **Demo project.** Logn is not a real product. Every vessel, trip and reading is produced by the Python generator in this repository; the vessels are fictional and not affiliated with any real company or boat.
 
-![A 20-second tour: the fleet overview with the Start here card, the fleet map, a hard hit opened as a replay where the boat crosses the impact stretch, the week-by-week view, the live page, then the helm view at night and in daylight](docs/demo.gif)
+![A 26-second tour: the fleet overview with the Start here card, the fleet map, the hardest hit opened as a replay where the boat crosses the impact stretch, the week-by-week view, the live page with every boat's route and then one boat selected, the same hit at the helm at night and in daylight, and the phone app](docs/demo.gif)
 
 | Fleet overview | Trip replay |
 | --- | --- |
@@ -112,6 +112,8 @@ npm run dev                            # http://localhost:5173
 Other commands in `web/`: `npm run data` (same as the generator line above), `npm run test`, `npm run lint`, `npm run format:check`, `npm run build`, `npm run size` (after a build: the first page load against its budget) and `npm run e2e` (Playwright; run `npx playwright install chromium` once first).
 
 Phone app, in `mobile/`: `npm ci`, then `npm start` (scan the QR code with Expo Go) or `npm run web`. Also `npm run test`, `npm run lint`, `npm run typecheck`, `npm run format:check` and `npm run build:web`.
+
+The GIF above is made from frames taken by `web/scripts/make-demo-frames.mjs` (the comment at its top has the ffmpeg line), so it can be remade after a change to the screens.
 
 If you change the generator on purpose, update the hashes with `python3 -m vessel_data --seed 42 --write-manifest data-manifest.json` and commit them.
 
