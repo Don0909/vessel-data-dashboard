@@ -123,3 +123,23 @@ export function impactStops(
   }
   return stops;
 }
+
+/**
+ * Paint for the track line. With two or more levels the colour changes along the line
+ * (a "step" over line-progress); with one level the whole trip is one colour. MapLibre
+ * rejects a step with no stops, and most trips never change level, so that case matters.
+ */
+export function trackPaint(
+  stops: [number, ImpactLevel][],
+  colour: Record<ImpactLevel, string>,
+): { "line-color": string } | { "line-gradient": unknown[] } {
+  if (stops.length <= 1) return { "line-color": colour[stops[0]?.[1] ?? "low"] };
+  return {
+    "line-gradient": [
+      "step",
+      ["line-progress"],
+      colour[stops[0][1]],
+      ...stops.slice(1).flatMap(([at, level]) => [at, colour[level]]),
+    ],
+  };
+}
