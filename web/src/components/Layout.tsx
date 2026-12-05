@@ -170,6 +170,18 @@ export function Layout() {
             Map data © OpenStreetMap contributors.
             <span className="lg:hidden"> Times are Iceland time (UTC).</span>
             <span className="mt-2 block">
+              On a phone:{" "}
+              <a
+                className="text-link underline"
+                href="https://don0909.github.io/vessel-data-dashboard/mobile/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Logn Mobile
+              </a>
+              , the fleet and its alerts for the manager away from the desk.
+            </span>
+            <span className="mt-2 block">
               Related project:{" "}
               <a
                 className="text-link underline"

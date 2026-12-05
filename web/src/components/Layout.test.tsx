@@ -36,6 +36,12 @@ describe("Layout", () => {
     expect(link).toHaveAttribute("rel", "noreferrer");
   });
 
+  it("links to the phone app", () => {
+    renderAt("/");
+    const link = within(screen.getByRole("contentinfo")).getByRole("link", { name: "Logn Mobile" });
+    expect(link).toHaveAttribute("href", "https://don0909.github.io/vessel-data-dashboard/mobile/");
+  });
+
   it("marks the current section in every navigation", () => {
     renderAt("/trips");
     // The sidebar (wide screens) and the top bar (phones) are both in the page; CSS shows one.
