@@ -95,3 +95,19 @@ export function liveEvents(alerts: FleetAlert[], nowMs: number, windowMs: number
     })
     .sort((a, b) => b.start.localeCompare(a.start));
 }
+
+/** Everything the boat has sailed so far: every reading since it left, then where it is now. */
+export function sailedSoFar(
+  samples: TripSamples,
+  position: Pick<LivePosition, "index" | "lon" | "lat">,
+): { coords: [number, number][]; impactG: number[] } {
+  const coords: [number, number][] = [];
+  const impactG: number[] = [];
+  for (let i = 0; i <= position.index && i < samples.lat.length; i++) {
+    coords.push([samples.lon[i], samples.lat[i]]);
+    impactG.push(samples.impactG[i]);
+  }
+  coords.push([position.lon, position.lat]);
+  impactG.push(samples.impactG[Math.min(position.index, samples.impactG.length - 1)] ?? 0);
+  return { coords, impactG };
+}

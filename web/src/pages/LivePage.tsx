@@ -1,9 +1,9 @@
 import { useQueries } from "@tanstack/react-query";
-import { lazy, Suspense, useMemo } from "react";
-import { Link } from "react-router";
+import { lazy, Suspense, useCallback, useEffect, useMemo } from "react";
+import { Link, useSearchParams } from "react-router";
 import { tripQuery, useAlerts, useMeta, useTrips, useVessels } from "../api/data";
 import type { BoatState, LiveBoat } from "../components/LiveMap";
-import type { Bounds, LonLat } from "../components/map/geometry";
+import type { Bounds } from "../components/map/geometry";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { ErrorMessage, LoadingMessage } from "../components/StatusMessage";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -11,7 +11,14 @@ import { useLiveClock } from "../hooks/useLiveClock";
 import { alertLabel } from "../lib/alerts";
 import { formatDate, formatNumber, formatTime } from "../lib/format";
 import { recentPeak } from "../lib/helm";
-import { CLOCK_RATES, isAtSea, liveEvents, nextDeparture, positionAt } from "../lib/live";
+import {
+  CLOCK_RATES,
+  isAtSea,
+  liveEvents,
+  nextDeparture,
+  positionAt,
+  sailedSoFar,
+} from "../lib/live";
 import type { DatasetMeta, FleetAlert, TripSummary, Vessel } from "../types/data";
 
 // The map library is large, so the map loads after the rest of the page.
@@ -22,7 +29,6 @@ const BAY: Bounds = [
   [-22.95, 63.99],
   [-21.82, 64.39],
 ];
-const TRAIL_READINGS = 20; // 10 minutes behind the boat
 const EVENT_WINDOW_MS = 60 * 60_000;
 const SAFE_SPEED_SLACK_KN = 1; // the same slack as the weekly numbers
 const SKIP_LEAD_MS = 20_000; // land just before the departure, to see the boat leave
@@ -97,16 +103,37 @@ function Live({ trips, vessels, meta, alerts }: LiveProps) {
   );
   const details = useQueries({ queries: atSea.map((t) => tripQuery(t.id)) });
 
-  const boats: (LiveBoat & { trip: TripSummary; speedKn: number })[] = [];
+  // The selected boat lives in the address, so a view of one boat can be shared or reloaded.
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get("boat");
+  const select = useCallback(
+    (tripId: string | null) =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (tripId === null || tripId === current.get("boat")) next.delete("boat");
+          else next.set("boat", tripId);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") select(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedId, select]);
+
+  const boats: (LiveBoat & { trip: TripSummary; speedKn: number; hardestG: number })[] = [];
   atSea.forEach((trip, k) => {
     const detail = details[k]?.data;
     if (!detail || !isAtSea(trip, now)) return;
     const pos = positionAt(detail.samples, (now - Date.parse(trip.departure)) / 1000, intervalS);
-    const trail: LonLat[] = [];
-    for (let i = Math.max(0, pos.index - TRAIL_READINGS); i <= pos.index; i++) {
-      trail.push([detail.samples.lon[i], detail.samples.lat[i]]);
-    }
-    trail.push([pos.lon, pos.lat]);
+    const sailed = sailedSoFar(detail.samples, pos);
     const state: BoatState =
       recentPeak(detail.samples.impactG, pos.index) >= meta.rules.impactLimitG
         ? "hit"
@@ -120,12 +147,16 @@ function Live({ trips, vessels, meta, alerts }: LiveProps) {
       lat: pos.lat,
       headingDeg: pos.headingDeg,
       state,
-      trail,
+      sailed: sailed.coords,
+      impactG: sailed.impactG,
       trip,
       speedKn: pos.speedKn,
+      hardestG: Math.max(0, ...sailed.impactG),
     });
   });
 
+  // A boat that has come back into port is no longer selected.
+  const selected = boats.find((b) => b.tripId === selectedId) ?? null;
   const events = liveEvents(alerts, now, EVENT_WINDOW_MS);
   const next = nextDeparture(trips, now);
   const upcoming = trips
@@ -204,9 +235,59 @@ function Live({ trips, vessels, meta, alerts }: LiveProps) {
         </div>
       )}
 
-      <Suspense fallback={<LoadingMessage text="Loading the map…" />}>
-        <LiveMap boats={boats} bounds={BAY} />
-      </Suspense>
+      <div className="relative">
+        <Suspense fallback={<LoadingMessage text="Loading the map…" />}>
+          <LiveMap
+            boats={boats}
+            bounds={BAY}
+            impactLimitG={meta.rules.impactLimitG}
+            selectedId={selected?.tripId ?? null}
+            onSelect={select}
+          />
+        </Suspense>
+        {selected && (
+          <section
+            aria-labelledby="selected-title"
+            className="absolute top-3 left-3 w-72 max-w-[calc(100%-1.5rem)] rounded-xl border border-line bg-surface/95 p-3 shadow-card"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 id="selected-title" className="font-semibold text-ink">
+                  {selected.vesselName}
+                </h2>
+                <p className="text-xs text-muted">{selected.trip.routeName}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => select(null)}
+                aria-label="Clear the selection"
+                className="rounded-md px-1.5 text-lg leading-none text-muted hover:text-ink"
+              >
+                ×
+              </button>
+            </div>
+            <p className={`mt-2 text-xs font-semibold ${stateClass[selected.state]}`}>
+              {stateText[selected.state]}
+            </p>
+            <p className="mt-1 text-sm tabular-nums">
+              {formatNumber(selected.speedKn, 1)} kn{" "}
+              <span className="text-muted">
+                · safe {formatNumber(selected.trip.safeSpeedKn, 1)} kn
+              </span>
+            </p>
+            <p className="text-xs text-muted tabular-nums">
+              Hardest hit so far {formatNumber(selected.hardestG, 1)} g · arrives{" "}
+              {formatTime(selected.trip.arrival)}
+            </p>
+            <Link
+              to={`/helm/${selected.tripId}?live=1`}
+              className="mt-3 inline-block rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-accent-fg hover:bg-accent-hover"
+            >
+              Open the helm view
+            </Link>
+          </section>
+        )}
+      </div>
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         <section aria-labelledby="at-sea-title">
@@ -238,6 +319,14 @@ function Live({ trips, vessels, meta, alerts }: LiveProps) {
                       {formatTime(b.trip.arrival)}
                     </span>
                   </p>
+                  <button
+                    type="button"
+                    aria-pressed={b.tripId === selected?.tripId}
+                    onClick={() => select(b.tripId)}
+                    className="mt-2 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-muted hover:text-ink aria-pressed:border-accent aria-pressed:text-ink"
+                  >
+                    {b.tripId === selected?.tripId ? "Shown on the map" : "Show on the map"}
+                  </button>
                 </li>
               ))}
             </ul>

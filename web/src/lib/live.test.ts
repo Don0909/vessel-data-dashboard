@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { makeDetail, makeTrip } from "../test/fixtures";
 import type { FleetAlert } from "../types/data";
-import { isAtSea, liveEvents, mapToPeriod, nextDeparture, positionAt, simulatedTime } from "./live";
+import {
+  isAtSea,
+  liveEvents,
+  mapToPeriod,
+  nextDeparture,
+  positionAt,
+  sailedSoFar,
+  simulatedTime,
+} from "./live";
 
 const START = Date.parse("2026-11-01T00:00:00Z");
 const END = Date.parse("2026-12-01T00:00:00Z");
@@ -86,5 +94,25 @@ describe("liveEvents", () => {
       3_600_000,
     );
     expect(events.map((e) => e.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("sailedSoFar", () => {
+  it("keeps every reading since departure and ends where the boat is now", () => {
+    const { samples } = makeDetail();
+    const position = { index: 2, lon: -21.9, lat: 64.2 };
+    const sailed = sailedSoFar(samples, position);
+    expect(sailed.coords).toEqual([
+      [samples.lon[0], samples.lat[0]],
+      [samples.lon[1], samples.lat[1]],
+      [samples.lon[2], samples.lat[2]],
+      [-21.9, 64.2],
+    ]);
+    expect(sailed.impactG).toEqual([
+      samples.impactG[0],
+      samples.impactG[1],
+      samples.impactG[2],
+      samples.impactG[2],
+    ]);
   });
 });

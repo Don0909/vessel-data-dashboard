@@ -5,6 +5,7 @@ import {
   boundsOf,
   impactLevel,
   impactStops,
+  levelRuns,
   progressAlong,
   projectFlat,
   trackCoords,
@@ -104,6 +105,48 @@ describe("map geometry", () => {
       ).toEqual({
         "line-gradient": ["step", ["line-progress"], "blue", 0.5, "red", 0.75, "blue"],
       });
+    });
+  });
+
+  describe("levelRuns", () => {
+    const coords: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [4, 0],
+    ];
+
+    it("cuts the track where the level changes, sharing the boundary point", () => {
+      expect(levelRuns(coords, [1, 1, 3.4, 3.2, 0.5], 3)).toEqual([
+        {
+          level: "low",
+          coords: [
+            [0, 0],
+            [1, 0],
+          ],
+        },
+        {
+          level: "over",
+          coords: [
+            [1, 0],
+            [2, 0],
+            [3, 0],
+          ],
+        },
+        {
+          level: "low",
+          coords: [
+            [3, 0],
+            [4, 0],
+          ],
+        },
+      ]);
+    });
+
+    it("keeps a calm track in one run, and drops a track too short to draw", () => {
+      expect(levelRuns(coords, [1, 1, 1, 1, 1], 3)).toHaveLength(1);
+      expect(levelRuns([[0, 0]], [1], 3)).toEqual([]);
     });
   });
 });

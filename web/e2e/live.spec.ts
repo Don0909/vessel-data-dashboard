@@ -46,3 +46,41 @@ test("live: an empty sea offers to skip to the next departure", async ({ page })
     timeout: 30_000,
   });
 });
+
+test("live: selecting a boat on the map shows its card and its route stays on the map", async ({
+  page,
+  request,
+}) => {
+  const hit = await hardestHit(request);
+  const name = VESSEL_NAMES[hit.vesselId];
+  await page.addInitScript((start) => {
+    sessionStorage.setItem(
+      "logn:live-clock",
+      JSON.stringify({ anchorReal: Date.now(), anchorSim: Date.parse(start) + 60_000, rate: 1 }),
+    );
+  }, hit.start);
+  const mapErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && /layers?\.|line-|maplibre/i.test(message.text())) {
+      mapErrors.push(message.text());
+    }
+  });
+
+  await page.goto("/live");
+  const arrow = page.getByRole("button", { name: `Show ${name}'s route` });
+  await expect(arrow).toBeVisible();
+  // Near the harbour the arrows overlap and keep moving, so a pointer click can land on the
+  // boat next to it; send the click to this boat's button itself.
+  await arrow.dispatchEvent("click");
+  await expect(arrow).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(new RegExp(`[?&]boat=${hit.tripId}`));
+
+  const card = page.getByRole("region", { name });
+  await expect(card.getByRole("link", { name: "Open the helm view" })).toHaveAttribute(
+    "href",
+    new RegExp(`/helm/${hit.tripId}\\?live=1`),
+  );
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  expect(mapErrors).toEqual([]);
+});

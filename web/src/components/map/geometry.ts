@@ -143,3 +143,29 @@ export function trackPaint(
     ],
   };
 }
+
+/**
+ * The track cut into runs of one impact level, each drawn as its own line. Neighbouring runs
+ * share their boundary point so the line has no gaps. Unlike a line gradient, this works on a
+ * line that grows every second, as on the live map.
+ */
+export function levelRuns(
+  coords: LonLat[],
+  impacts: number[],
+  limit: number,
+): { level: ImpactLevel; coords: LonLat[] }[] {
+  const runs: { level: ImpactLevel; coords: LonLat[] }[] = [];
+  for (let i = 0; i < coords.length; i++) {
+    const level = impactLevel(impacts[i] ?? 0, limit);
+    const current = runs[runs.length - 1];
+    if (current && current.level === level) {
+      current.coords.push(coords[i]);
+    } else {
+      runs.push({
+        level,
+        coords: current ? [current.coords[current.coords.length - 1], coords[i]] : [coords[i]],
+      });
+    }
+  }
+  return runs.filter((r) => r.coords.length >= 2);
+}
